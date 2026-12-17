@@ -1,1 +1,1 @@
-# split-it
+# split-it app
