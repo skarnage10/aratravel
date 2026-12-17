@@ -40,26 +40,33 @@ function renderIdeas(){
   var groups={}, order=[];
   shown.forEach(function(i){ var c=i.city||'No city'; if(!groups[c]){ groups[c]=[]; order.push(c); } groups[c].push(i); });
   order.sort(function(a,b){ var x=cities.indexOf(a), y=cities.indexOf(b); return (x<0?99:x)-(y<0?99:y); });
-  $('body').innerHTML='<div class="sechead"><h2>Ideas</h2><span class="muted">'+ideas.length+' place'+(ideas.length===1?'':'s')+'</span></div>'+filters+
+  $('body').innerHTML='<div class="sechead"><h2>Ideas</h2><span class="muted">'+ideas.length+' place'+(ideas.length===1?'':'s')+'</span></div>'+filters+swipeHint()+
     (shown.length?order.map(function(c){ return (order.length>1||cities.length>1?'<div class="day">'+esc(c)+'</div>':'')+'<div class="ideas">'+groups[c].map(ideaCard).join('')+'</div>'; }).join('')
       :'<div class="empty" style="padding:28px 10px">Nothing matches these filters.</div>');
   Array.prototype.forEach.call(document.querySelectorAll('#body .chip'),function(b){ b.onclick=function(){
     var k=b.dataset.k; if(k==='rainy'||k==='unsched') F[k]=!F[k]; else F[k]=b.dataset.v; renderIdeas(); }; });
   Array.prototype.forEach.call(document.querySelectorAll('.idea'),function(el){
+    if(/^tmp/.test(el.dataset.id)) return; // still saving
     el.querySelector('.ibody').onclick=function(){ ensureUnlocked().then(function(){ openIdea(el.dataset.id); }).catch(noop); };
     el.querySelector('.vote').onclick=function(){ toggleVote(el.dataset.id); };
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('#body .swipe.card'),function(el){
+    if(/^tmp/.test(el.dataset.id)) return;
+    bindSwipe(el,{ tap:false, del:function(id){ ensureUnlocked().then(function(){ removeIdea(id); }).catch(function(){ renderIdeas(); }); },
+      edit:function(id){ ensureUnlocked().then(function(){ openIdea(id); }).catch(noop); }, menu:ideaMenu });
   });
 }
 function ideaCard(i){
   var c=IDEA_CATS[i.category]||IDEA_CATS.other, mine=i.voters.indexOf(S.me)>=0;
   var where=[i.neighbourhood,i.city].filter(Boolean).join(', ');
   var faces=i.voters.slice(0,3).map(function(v){ return av(v,'mini'); }).join('')+(i.voters.length>3?'<span class="more">+'+(i.voters.length-3)+'</span>':'');
-  return '<div class="idea" data-id="'+esc(i.ideaId)+'">'+
+  return '<div class="swipe card" data-id="'+esc(i.ideaId)+'"><div class="sw-bg" aria-hidden="true"><span class="sw-edit">✎ Edit</span><span class="sw-del">Delete</span></div>'+
+    '<div class="idea sw-fg'+(i._saving?' saving':'')+'" data-id="'+esc(i.ideaId)+'">'+
     '<button class="ibody"><span class="tile" style="background:'+c.c+'">'+c.e+'</span><span class="mid">'+
       '<span class="t">'+esc(i.name)+'</span><span class="s">'+esc(where||'Add a city')+'</span>'+
-      '<span class="tags"><span class="tag">'+esc(TOD[i.timeOfDay]||'Any time')+'</span>'+(i.rainy?'<span class="tag">☔ Rainy-day</span>':'')+(i.dayDate?'<span class="tag on">Scheduled</span>':'')+'</span></span></button>'+
+      '<span class="tags">'+(i._saving?'<span class="tag wait">Saving…</span>':'')+'<span class="tag">'+esc(TOD[i.timeOfDay]||'Any time')+'</span>'+(i.rainy?'<span class="tag">☔ Rainy-day</span>':'')+(i.dayDate?'<span class="tag on">Scheduled</span>':'')+'</span></span></button>'+
     '<button class="vote" aria-pressed="'+mine+'" aria-label="'+(mine?'Remove your vote':'Vote')+' for '+esc(i.name)+'">'+
-      '<span class="heart" aria-hidden="true">'+(mine?'♥':'♡')+'</span><b>'+i.voters.length+'</b><span class="faces">'+faces+'</span></button></div>';
+      '<span class="heart" aria-hidden="true">'+(mine?'♥':'♡')+'</span><b>'+i.voters.length+'</b><span class="faces">'+faces+'</span></button></div></div>';
 }
 /* Voting updates the screen at once, then tells the server. */
 function toggleVote(id){
@@ -68,7 +75,7 @@ function toggleVote(id){
     var on=i.voters.indexOf(S.me)<0;
     if(on) i.voters.push(S.me); else i.voters=i.voters.filter(function(v){ return v!==S.me; });
     renderIdeas();
-    write(function(p){ return call('voteIdea',S.tripId,id,S.me,on,p); }).then(function(d){ S.data=d; if(S.tab==='ideas') renderIdeas(); })
+    write(function(p){ return call('voteIdea',S.tripId,id,S.me,on,p); }).then(function(d){ mergeData(d); if(S.tab==='ideas') renderIdeas(); })
       .catch(function(e){ if(!e.cancelled) toast(e.message,5000); loadTrip(); });
   }).catch(noop);
 }
@@ -120,11 +127,13 @@ function runIdeaAI(input,msg,preview){
   openSheet('<div class="thinking">'+(preview?'<img src="'+preview+'" alt="Your screenshot">':'')+'<div class="dots"><i></i><i></i><i></i></div>'+
     '<h3 style="margin:0 0 6px">'+esc(msg)+'</h3><p class="muted">Usually takes 3 to 10 seconds.</p><div style="margin-top:18px"><button class="btn soft" data-close>Cancel</button></div></div>');
   input.me=S.me;
-  write(function(p){ return call('parseIdeas',S.tripId,input,p); }).then(function(cards){
+  write(function(p){ return call('parseIdeas',S.tripId,input,p); }).then(function(r){
     if(S.busyToken!==token) return;
+    var cards=Array.isArray(r)?r:(r.cards||[]), seen=r&&r.seen;
     if(!cards.length){
       openSheet('<div class="head"><h3>No places found</h3><button class="close" aria-label="Close" data-close>✕</button></div>'+
-        '<p style="margin-top:0">The AI couldn\'t find specific places in that. If you pasted only an Instagram or TikTok link, copy the caption text instead.</p>'+
+        '<p style="margin-top:0">The AI couldn\'t find specific places in that. If you pasted only an Instagram or TikTok link, copy the caption text instead. For screenshots, make sure the place names are visible and not too small.</p>'+
+        (seen?'<p class="muted">What the AI could read: “'+esc(seen)+'”</p>':'')+
         '<div class="two"><button class="btn soft" id="nfPaste">Paste again</button><button class="btn" id="nfManual">Add one myself</button></div>');
       $('nfPaste').onclick=openIdeaPaste; $('nfManual').onclick=function(){ openIdea(null); };
       return;
@@ -167,15 +176,16 @@ function openPicker(cards){
     });
     $('pkGo').onclick=function(){
       var chosen=cards.filter(function(c){ return c.pick; }); if(!chosen.length) return;
-      var btn=this; btn.disabled=true; btn.textContent='Adding…';
+      // show them straight away; the server confirms in the background
+      closeSheet(); showPending(chosen); toast('Adding '+chosen.length+' place'+(chosen.length===1?'':'s')+'…',2000);
       write(function(p){ return call('addIdeas',S.tripId,chosen,S.me,p); }).then(function(r){
-        closeSheet(); S.data=r.data; S.tab='ideas'; render();
+        mergeData(r.data); if(S.tab==='ideas') render();
         var msg=(r.added.length?'Added '+r.added.length:'')+(r.added.length&&r.merged.length?'. ':'')+
           (r.merged.length?'Your vote was added to '+(r.merged.length===1?r.merged[0]:r.merged.length+' existing places'):'');
         toastAction(msg||'Nothing new to add','Undo',function(){
-          write(function(p){ return call('undoIdeas',S.tripId,r.batch,S.me,p); }).then(function(d){ S.data=d; render(); toast('Undone'); }).catch(function(e){ if(!e.cancelled) toast(e.message,5000); });
+          write(function(p){ return call('undoIdeas',S.tripId,r.batch,S.me,p); }).then(function(d){ mergeData(d); render(); toast('Undone'); }).catch(function(e){ if(!e.cancelled) toast(e.message,5000); });
         },7000);
-      }).catch(function(e){ btn.disabled=false; btn.textContent='Add '+chosen.length+' places'; if(!e.cancelled) toast(e.message,6000); });
+      }).catch(function(e){ clearPending(); if(!e.cancelled) toast('Couldn\'t add: '+e.message,6000); });
     };
   }
   draw();
@@ -223,13 +233,17 @@ function openIdea(id){
     var body={ ideaId:x?x.ideaId:'', name:$('dName').value, city:$('dCity').value, neighbourhood:$('dArea').value, category:f.category,
       timeOfDay:f.timeOfDay, rainy:f.rainy, newNote:$('dNote').value, newLink:$('dLink').value, removeNotes:f.removeNotes };
     if($('dLink').value&&!safeHref($('dLink').value.trim())){ $('dErr').innerHTML='<div class="err">Links must start with https://</div>'; return; }
-    var btn=this; btn.disabled=true; btn.textContent='Saving…';
+    if(!body.name.trim()||!body.city.trim()){ $('dErr').innerHTML='<div class="err">Enter the place and the city.</div>'; return; }
+    closeSheet();
+    if(x){ Object.assign(x,{ name:body.name.trim(), city:body.city.trim(), neighbourhood:body.neighbourhood.trim(), category:body.category, timeOfDay:body.timeOfDay, rainy:body.rainy, _saving:true }); }
+    else showPending([body]);
+    S.tab='ideas'; render();
     write(function(p){ return call('saveIdea',S.tripId,body,S.me,p); }).then(function(r){
-      closeSheet(); S.data=r.data; S.tab='ideas'; render();
+      mergeData(r.data); render();
       if(r.merged) toastAction('Already in ideas. Your vote was added to '+r.merged,'Undo',function(){
-        write(function(p){ return call('undoIdeas',S.tripId,r.batch,S.me,p); }).then(function(d){ S.data=d; render(); }).catch(noop); },7000);
+        write(function(p){ return call('undoIdeas',S.tripId,r.batch,S.me,p); }).then(function(d){ mergeData(d); render(); }).catch(noop); },7000);
       else toast(x?'Saved':'Added');
-    }).catch(function(e){ btn.disabled=false; btn.textContent=x?'Save':'Add place'; if(!e.cancelled) $('dErr').innerHTML='<div class="err">'+esc(e.message)+'</div>'; });
+    }).catch(function(e){ clearPending(); loadTrip(); if(!e.cancelled) toast('Couldn\'t save: '+e.message,6000); });
   };
 }
 function removeIdea(id){
@@ -237,10 +251,33 @@ function removeIdea(id){
   var x=S.data.ideas[i], undone=false;
   S.data.ideas.splice(i,1); render();
   var job=write(function(p){ return call('deleteIdea',S.tripId,id,p); });
-  job.then(function(d){ if(!undone){ S.data=d; render(); } }).catch(function(e){ if(undone) return; S.data.ideas.splice(i,0,x); render(); if(!e.cancelled) toast(e.message,5000); });
+  job.then(function(d){ if(!undone){ mergeData(d); render(); } }).catch(function(e){ if(undone) return; S.data.ideas.splice(i,0,x); render(); if(!e.cancelled) toast(e.message,5000); });
   toastAction('Deleted "'+x.name+'"','Undo',function(){
     undone=true; S.data.ideas.splice(i,0,x); render();
     job.then(function(){ return write(function(p){ return call('restoreIdea',S.tripId,id,p); }); },function(){ return null; })
-      .then(function(d){ if(d){ S.data=d; render(); } }).catch(function(e){ if(!e.cancelled) toast(e.message,5000); });
+      .then(function(d){ if(d){ mergeData(d); render(); } }).catch(function(e){ if(!e.cancelled) toast(e.message,5000); });
   });
+}
+
+/* Cards shown while the server is still saving them */
+function showPending(list){
+  list.forEach(function(c){
+    var hit=(S.data.ideas||[]).filter(function(i){ return (c.sameAs&&i.ideaId===c.sameAs); })[0];
+    if(hit){ if(hit.voters.indexOf(S.me)<0) hit.voters.push(S.me); hit._saving=true; return; }
+    S.data.ideas.push({ ideaId:'tmp'+Math.random().toString(36).slice(2), name:c.name, city:c.city||'', neighbourhood:c.neighbourhood||'', category:c.category||'other',
+      timeOfDay:c.timeOfDay||'any', rainy:!!c.rainy, notes:[], addedBy:S.me, voters:S.me?[S.me]:[], createdAt:Date.now(), dayDate:'', _saving:true });
+  });
+  S.tab='ideas'; render();
+}
+function clearPending(){
+  S.data.ideas=(S.data.ideas||[]).filter(function(i){ return !/^tmp/.test(i.ideaId); });
+  S.data.ideas.forEach(function(i){ delete i._saving; });
+  if(S.tab==='ideas') render();
+}
+function ideaMenu(id){
+  var x=(S.data.ideas||[]).filter(function(i){ return i.ideaId===id; })[0]; if(!x) return;
+  var c=IDEA_CATS[x.category]||IDEA_CATS.other;
+  openItemMenu({ tile:'<span class="tile" style="background:'+c.c+'">'+c.e+'</span>', title:x.name, sub:[x.neighbourhood,x.city].filter(Boolean).join(', '),
+    edit:function(){ ensureUnlocked().then(function(){ openIdea(id); }).catch(noop); },
+    del:function(){ ensureUnlocked().then(function(){ removeIdea(id); }).catch(noop); } });
 }

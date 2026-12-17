@@ -255,7 +255,7 @@ summary{cursor:pointer;font-size:14px;font-weight:600;color:var(--muted)}
 .rows .swipe:first-child{border-radius:var(--r-md) var(--r-md) 0 0}
 .rows .swipe:last-child{border-radius:0 0 var(--r-md) var(--r-md)}
 .rows .swipe:only-child{border-radius:var(--r-md)}
-.swipe .row{position:relative;background:var(--card);touch-action:pan-y;transition:transform .22s cubic-bezier(.2,.8,.2,1);-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.swipe .row,.swipe .sw-fg{position:relative;background:var(--card);touch-action:pan-y;transition:transform .22s cubic-bezier(.2,.8,.2,1);-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .swipe .row + .row{border-top:0}
 .sw-bg{position:absolute;inset:0;display:flex;align-items:center;justify-content:space-between;padding:0 22px;font-weight:700;color:#fff;font-size:15px}
 .sw-bg span{opacity:.6;transition:opacity .15s,transform .15s}
@@ -329,6 +329,13 @@ summary{cursor:pointer;font-size:14px;font-weight:600;color:var(--muted)}
 .gapnote{font-size:13px;font-weight:600;color:var(--neg);margin:2px 4px}
 .soon{margin-top:22px;border:1.5px dashed #C9CEDD;border-radius:var(--r-md);padding:14px 16px;color:var(--muted);font-size:14px}
 .soon b{display:block;color:var(--ink);font:700 16px var(--display);margin-bottom:4px}
+
+/* ---------- v7: swipe on idea and stay cards ---------- */
+.swipe.card{border-radius:var(--r-md)}
+.swipe.card + .swipe.card{border-top:0}
+.swipe.card .sw-fg{border-radius:var(--r-md)}
+.saving{opacity:.6}
+.tag.wait{background:#FFF1CC;color:var(--mango-deep)}
 </style>
 </head>
 <body>

@@ -67,7 +67,7 @@ function call(action){
       throw e; })
     .then(function(v){ return v; },function(e){ if(/^Unknown action/.test(e.message)) throw new Error(OUTDATED); throw e; });
 }
-var NEED_SERVER=6;
+var NEED_SERVER=7;
 var OUTDATED='The server is running an old version of Code.gs. In Apps Script click Deploy, Manage deployments, the pencil icon, Version: New version, then Deploy.';
 function outdatedBar(){ return '<button class="lockbar warnbar" id="oldsrv"><span aria-hidden="true">⚠️</span><span>Server needs updating. Some features won\'t work.</span><b>How?</b></button>'; }
 function bindOutdated(){ if($('oldsrv')) $('oldsrv').onclick=function(){ toast(OUTDATED,9000); }; }
@@ -130,6 +130,56 @@ function copyText(text,msg){
   else fallback();
 }
 
+/* ---------- swipe left = delete, swipe right = edit, press and hold = menu (expenses, ideas, stays) ---------- */
+var SWIPE_AT=70, FLING=0.45; // px to commit, or a quick flick (px per ms)
+/* h = { del(id), edit(id), menu(id), tap }  — tap:false leaves taps to the buttons inside the card */
+function bindSwipe(el,h){
+  h=h||{ del:removeExpense, edit:editGuarded, menu:openRowMenu };
+  var row=el.querySelector('.sw-fg')||el.querySelector('.row'), id=el.dataset.id, sx=null, sy=0, dx=0, drag=false, moved=false, lp=null, lastX=0, lastT=0, vel=0;
+  function reset(){ row.style.transition=''; row.style.transform=''; el.classList.remove('l','r','go'); }
+  row.addEventListener('pointerdown',function(e){
+    if(e.button>0) return; sx=e.clientX; sy=e.clientY; dx=0; drag=false; moved=false;
+    clearTimeout(lp); lp=setTimeout(function(){ moved=true; sx=null; if(navigator.vibrate) navigator.vibrate(12); h.menu(id); },550);
+  });
+  row.addEventListener('pointermove',function(e){
+    if(sx===null) return;
+    var mx=e.clientX-sx, my=e.clientY-sy;
+    if(!drag){
+      if(Math.abs(mx)>8||Math.abs(my)>8) clearTimeout(lp);
+      if(Math.abs(mx)>12&&Math.abs(mx)>Math.abs(my)*1.3){ drag=true; moved=true; try{ row.setPointerCapture(e.pointerId); }catch(_){} row.style.transition='none'; }
+      else if(Math.abs(my)>12){ sx=null; return; }
+    }
+    if(drag){ var now=e.timeStamp||Date.now(); if(lastT&&now>lastT) vel=(e.clientX-lastX)/(now-lastT); lastX=e.clientX; lastT=now;
+      dx=mx; row.style.transform='translateX('+dx+'px)'; el.classList.toggle('l',dx<0); el.classList.toggle('r',dx>0); el.classList.toggle('go',Math.abs(dx)>SWIPE_AT); }
+  });
+  function end(){
+    clearTimeout(lp);
+    if(drag){
+      store('splitit_swiped','1'); row.style.transition='';
+      var flickL=vel<-FLING&&dx<-35, flickR=vel>FLING&&dx>35;
+      if(dx<-SWIPE_AT||flickL){ row.style.transform='translateX(-110%)'; el.style.transition='height .18s ease'; el.style.height=el.offsetHeight+'px';
+        setTimeout(function(){ el.style.height='0px'; },120); setTimeout(function(){ h.del(id); },300); }
+      else if(dx>SWIPE_AT||flickR){ reset(); h.edit(id); }
+      else reset();
+    }
+    sx=null; drag=false; lastT=0; vel=0;
+  }
+  row.addEventListener('pointerup',end);
+  row.addEventListener('pointercancel',function(){ clearTimeout(lp); sx=null; drag=false; reset(); });
+  row.addEventListener('click',function(e){ if(moved){ e.preventDefault(); e.stopPropagation(); moved=false; return; } if(h.tap!==false) h.edit(id); },true);
+  row.addEventListener('contextmenu',function(e){ e.preventDefault(); clearTimeout(lp); h.menu(id); });
+}
+
+var itemMenuAt=0;
+function openItemMenu(o){ // o = { tile, title, sub, edit(), del(), delLabel }
+  if(Date.now()-itemMenuAt<800) return; itemMenuAt=Date.now();
+  openSheet('<div class="menuhead">'+o.tile+'<span><b>'+esc(o.title)+'</b><span class="muted">'+esc(o.sub||'')+'</span></span></div>'+
+    '<div class="stack">'+(o.edit?'<button class="btn" id="imEdit">Edit</button>':'')+'<button class="btn danger" id="imDel">'+esc(o.delLabel||'Delete')+'</button><button class="btn soft" data-close>Cancel</button></div>');
+  if(o.edit) $('imEdit').onclick=o.edit;
+  $('imDel').onclick=function(){ closeSheet(); o.del(); };
+}
+function swipeHint(){ return store('splitit_swiped')?'':'<p class="swipehint">Swipe left to delete, right to edit, or press and hold for options.</p>'; }
+
 /* ---------- sheets (pop-up panels) ---------- */
 function openSheet(html){
   var sh=$('sheet'), sc=$('scrim');
@@ -176,8 +226,9 @@ function renderHome(){
     var newPin=$('nPin').value.trim();
     if(!/^\d{4,8}$/.test(newPin)){ btn.disabled=false; btn.textContent='Create trip'; $('nErr').innerHTML='<div class="err">Choose a PIN of 4 to 8 digits. Friends will need it to open the trip.</div>'; return; }
     call('createTrip',$('nName').value,$('nBase').value,mem,newPin).then(function(r){
-      if(newPin) store('splitit_pin_'+r.tripId,newPin);
-      remember(r.tripId,$('nName').value.trim()); location.href='?trip='+r.tripId;
+      store('splitit_pin_'+r.tripId,newPin);
+      history.replaceState(null,'','?trip='+encodeURIComponent(r.tripId)); S.tripId=r.tripId; S.tab='';
+      if(r.data) setData(r.data); else loadTrip();
     }).catch(function(e){ btn.disabled=false; btn.textContent='Create trip'; $('nErr').innerHTML='<div class="err">'+esc(e.message)+'</div>'; });
   };
 }
@@ -225,8 +276,11 @@ function renderPinGate(msg){
   $('gGo').onclick=go; inp.onkeydown=function(e){ if(e.key==='Enter') go(); };
   $('gHome').onclick=function(){ location.href=location.pathname; };
 }
+function mergeData(d){ // a reply with only part of the trip (e.g. just ideas) updates just that part
+  if(d&&d.partial&&S.data){ Object.keys(d).forEach(function(k){ if(k!=='partial') S.data[k]=d[k]; }); } else S.data=d;
+}
 function setData(d){
-  S.data=d; remember(S.tripId,d.trip.name); afterLoad();
+  mergeData(d); remember(S.tripId,S.data.trip.name); afterLoad();
 }
 function afterLoad(){
   S.me=store('splitit_me_'+S.tripId)||'';

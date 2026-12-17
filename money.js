@@ -14,7 +14,7 @@ function renderActivity(){
   }).join('');
   $('body').innerHTML=html;
   Array.prototype.forEach.call(document.querySelectorAll('.chip'),function(c){ c.onclick=function(){ S.filter=c.dataset.f; renderActivity(); }; });
-  Array.prototype.forEach.call(document.querySelectorAll('.swipe'),bindSwipe);
+  Array.prototype.forEach.call(document.querySelectorAll('#body .swipe'),function(el){ bindSwipe(el); });
 }
 function rowHtml(x){
   return '<div class="swipe" data-id="'+esc(x.expenseId)+'"><div class="sw-bg" aria-hidden="true"><span class="sw-edit">✎ Edit</span><span class="sw-del">Delete</span></div>'+rowInner(x)+'</div>';
@@ -35,42 +35,6 @@ function rowInner(x){
 }
 
 /* ---------- swipe left = delete, swipe right = edit, press and hold = menu ---------- */
-var SWIPE_AT=70, FLING=0.45; // px to commit, or a quick flick (px per ms)
-function bindSwipe(el){
-  var row=el.querySelector('.row'), id=el.dataset.id, sx=null, sy=0, dx=0, drag=false, moved=false, lp=null, lastX=0, lastT=0, vel=0;
-  function reset(){ row.style.transition=''; row.style.transform=''; el.classList.remove('l','r','go'); }
-  row.addEventListener('pointerdown',function(e){
-    if(e.button>0) return; sx=e.clientX; sy=e.clientY; dx=0; drag=false; moved=false;
-    clearTimeout(lp); lp=setTimeout(function(){ moved=true; sx=null; if(navigator.vibrate) navigator.vibrate(12); openRowMenu(id); },550);
-  });
-  row.addEventListener('pointermove',function(e){
-    if(sx===null) return;
-    var mx=e.clientX-sx, my=e.clientY-sy;
-    if(!drag){
-      if(Math.abs(mx)>8||Math.abs(my)>8) clearTimeout(lp);
-      if(Math.abs(mx)>12&&Math.abs(mx)>Math.abs(my)*1.3){ drag=true; moved=true; try{ row.setPointerCapture(e.pointerId); }catch(_){} row.style.transition='none'; }
-      else if(Math.abs(my)>12){ sx=null; return; }
-    }
-    if(drag){ var now=e.timeStamp||Date.now(); if(lastT&&now>lastT) vel=(e.clientX-lastX)/(now-lastT); lastX=e.clientX; lastT=now;
-      dx=mx; row.style.transform='translateX('+dx+'px)'; el.classList.toggle('l',dx<0); el.classList.toggle('r',dx>0); el.classList.toggle('go',Math.abs(dx)>SWIPE_AT); }
-  });
-  function end(){
-    clearTimeout(lp);
-    if(drag){
-      store('splitit_swiped','1'); row.style.transition='';
-      var flickL=vel<-FLING&&dx<-35, flickR=vel>FLING&&dx>35;
-      if(dx<-SWIPE_AT||flickL){ row.style.transform='translateX(-110%)'; el.style.transition='height .18s ease'; el.style.height=el.offsetHeight+'px';
-        setTimeout(function(){ el.style.height='0px'; },120); setTimeout(function(){ removeExpense(id); },300); }
-      else if(dx>SWIPE_AT||flickR){ reset(); editGuarded(id); }
-      else reset();
-    }
-    sx=null; drag=false; lastT=0; vel=0;
-  }
-  row.addEventListener('pointerup',end);
-  row.addEventListener('pointercancel',function(){ clearTimeout(lp); sx=null; drag=false; reset(); });
-  row.addEventListener('click',function(e){ if(moved){ e.preventDefault(); moved=false; return; } editGuarded(id); });
-  row.addEventListener('contextmenu',function(e){ e.preventDefault(); clearTimeout(lp); openRowMenu(id); });
-}
 function editGuarded(id){ ensureUnlocked().then(function(){ openExpense(id); }).catch(noop); }
 var menuAt=0;
 function openRowMenu(id){
