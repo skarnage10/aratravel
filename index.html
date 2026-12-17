@@ -115,7 +115,7 @@ h2{font:700 20px/1.2 var(--display);margin:22px 4px 10px;letter-spacing:-.01em}
 
 /* ---------- bottom bar ---------- */
 .bottombar{position:fixed;left:0;right:0;bottom:0;padding:0 16px calc(12px + var(--safe-b));pointer-events:none;z-index:20}
-.bottombar .inner{max-width:420px;margin:0 auto;height:64px;background:var(--card);border:1px solid var(--line);border-radius:22px;display:grid;grid-template-columns:1fr 84px 1fr;align-items:center;pointer-events:auto;box-shadow:0 10px 30px rgba(27,33,64,.12)}
+.bottombar .inner{max-width:460px;margin:0 auto;height:64px;background:var(--card);border:1px solid var(--line);border-radius:22px;display:grid;grid-template-columns:1fr 1fr 76px 1fr 1fr;align-items:center;pointer-events:auto;box-shadow:0 10px 30px rgba(27,33,64,.12)}
 .tab{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px;font-weight:600;color:var(--muted)}
 .tab svg{width:22px;height:22px}
 .tab[aria-current=true]{color:var(--ink)}
@@ -274,6 +274,61 @@ summary{cursor:pointer;font-size:14px;font-weight:600;color:var(--muted)}
 .menuhead b{display:block;font:700 18px/1.2 var(--display)}
 .stack{display:grid;gap:10px}
 .warnbar{background:#FDECEE}
+
+/* ---------- v6: ideas + plan ---------- */
+.tab{font-size:11px}
+.triphead{display:flex;align-items:center;gap:12px;background:var(--ink);color:#fff;border-radius:18px;padding:12px 14px;margin:8px 0 14px}
+.triphead .code{font:800 20px/1 var(--display);color:var(--mango);min-width:54px}
+.triphead b{display:block;font-weight:600;font-size:15px}
+.triphead small{opacity:.6;font-size:12px}
+.triphead .faces{display:flex;margin-left:auto}
+.triphead .faces .av{width:26px;height:26px;font-size:10px;border:2px solid var(--ink);margin-left:-6px}
+.sechead{display:flex;align-items:baseline;justify-content:space-between;margin:4px 4px 8px}
+.sechead h2{margin:0}
+.ideas{display:grid;gap:8px}
+.idea{display:flex;align-items:stretch;background:var(--card);border:1px solid var(--line);border-radius:var(--r-md);overflow:hidden}
+.idea .ibody{flex:1;min-width:0;display:flex;gap:12px;align-items:flex-start;padding:12px;text-align:left}
+.idea .mid,.pick .mid,.stay .mid{display:flex;flex-direction:column;min-width:0;flex:1}
+.idea .t,.pick .t,.stay .t{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.idea .s,.pick .s,.stay .s{font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.tag{font-size:12px;font-weight:600;padding:3px 8px;border-radius:99px;background:var(--paper);color:var(--ink)}
+.tag.on{background:var(--ink);color:#fff}
+.vote{flex:none;width:64px;border-left:1px solid var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:8px 4px}
+.vote .heart{font-size:20px;line-height:1;color:var(--muted)}
+.vote b{font:700 15px var(--display)}
+.vote[aria-pressed=true]{background:#FFF1CC}
+.vote[aria-pressed=true] .heart{color:var(--neg)}
+.vote .faces{display:flex;min-height:18px}
+.av.mini{width:18px;height:18px;font-size:8px;margin-left:-5px;border:1.5px solid var(--card)}
+.av.mini:first-child{margin-left:0}
+.vote .more{font-size:10px;color:var(--muted);margin-left:2px;align-self:center}
+.vote.big{width:auto;flex-direction:row;gap:8px;border:1.5px solid var(--line);border-radius:12px;padding:8px 14px}
+.ivotes{display:flex;align-items:center;gap:12px;margin-bottom:4px}
+.picks{display:grid;gap:8px}
+.pick{display:flex;align-items:flex-start;gap:10px;border:1px solid var(--line);border-radius:14px;padding:10px}
+.pick .check{margin-top:8px}
+.pick .dup{font-size:12px;font-weight:600;color:var(--mango-deep);margin-top:3px}
+.pedit{display:grid;gap:6px;margin-top:8px}
+.pedit .input{padding:8px 10px;font-size:14px}
+.opt.notile{padding:8px 13px}
+.note{display:flex;align-items:flex-start;gap:8px;background:var(--paper);border-radius:10px;padding:9px 10px;margin-bottom:6px;font-size:14px}
+.note span{flex:1;min-width:0;word-break:break-word}
+.note a{font-weight:600;color:var(--ink)}
+.note small{color:var(--muted)}
+.note .ix{height:28px;width:28px}
+.row2{display:flex;gap:8px}
+.row2 .input{flex:1;min-width:0}
+.row2 .btn{flex:none;height:auto}
+.stays{display:grid;gap:8px}
+.stay{display:flex;gap:14px;align-items:flex-start;background:var(--card);border:1px solid var(--line);border-radius:var(--r-md);padding:12px 14px;text-align:left;width:100%}
+.stay .when{flex:none;width:48px;text-align:center;background:var(--ink);color:#fff;border-radius:12px;padding:7px 0}
+.stay .when b{display:block;font:800 20px/1 var(--display);color:var(--mango)}
+.stay .when small{font-size:11px;opacity:.75}
+.stay .s.warn{color:var(--mango-deep);font-weight:600}
+.gapnote{font-size:13px;font-weight:600;color:var(--neg);margin:2px 4px}
+.soon{margin-top:22px;border:1.5px dashed #C9CEDD;border-radius:var(--r-md);padding:14px 16px;color:var(--muted);font-size:14px}
+.soon b{display:block;color:var(--ink);font:700 16px var(--display);margin-bottom:4px}
 </style>
 </head>
 <body>
@@ -281,10 +336,14 @@ summary{cursor:pointer;font-size:14px;font-weight:600;color:var(--muted)}
 
 <nav class="bottombar hidden" id="bottombar" aria-label="Main">
   <div class="inner">
-    <button class="tab" data-tab="activity" aria-current="true">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Activity</button>
-    <button class="fab" id="fab" aria-label="Add an expense">
+    <button class="tab" data-tab="ideas">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 5.6-7 10-7 10z"/></svg>Ideas</button>
+    <button class="tab" data-tab="plan">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>Plan</button>
+    <button class="fab" id="fab" aria-label="Add">
       <svg viewBox="0 0 24 24" fill="none" stroke="#1B2140" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
+    <button class="tab" data-tab="activity">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Expenses</button>
     <button class="tab" data-tab="balances">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M5 7h14M7 7l-3 7a3 3 0 0 0 6 0L7 7zM17 7l-3 7a3 3 0 0 0 6 0l-3-7z"/></svg>Balances</button>
   </div>
@@ -296,6 +355,10 @@ summary{cursor:pointer;font-size:14px;font-weight:600;color:var(--muted)}
 <input type="file" id="camInput" accept="image/*" capture="environment" class="hidden">
 <input type="file" id="galInput" accept="image/*" class="hidden">
 
-<script src="app.js"></script>
+<script src="core.js"></script>
+<script src="money.js"></script>
+<script src="ideas.js"></script>
+<script src="plan.js"></script>
+<script src="main.js"></script>
 </body>
 </html>

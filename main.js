@@ -1,0 +1,15 @@
+/* Split-It: start-up */
+/* Buttons marked data-close / data-home (no inline handlers, so the security policy can block injected code) */
+document.addEventListener('click',function(e){
+  var t=e.target.closest&&e.target.closest('[data-close],[data-home]'); if(!t) return;
+  if(t.hasAttribute('data-close')) closeSheet(); else location.href=location.pathname;
+});
+/* Older versions kept a copy of trip data on the phone; remove it. */
+try{ Object.keys(localStorage).forEach(function(k){ if(k.indexOf('splitit_cache_')===0) localStorage.removeItem(k); }); }catch(e){}
+
+/* =========================================================
+   START
+   ========================================================= */
+if(!API_URL||/PASTE_YOUR/.test(API_URL)){
+  $('app').innerHTML='<div class="topbar"><div class="wordmark">Split<span>-It</span></div></div><div class="empty"><b>Almost there</b>Open config.js and paste your Apps Script Web app URL, then reload this page.</div>';
+} else if(S.tripId) loadTrip(); else renderHome();
