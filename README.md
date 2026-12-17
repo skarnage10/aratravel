@@ -1,1 +1,1 @@
-# split-it app v6
+# split-it TripHub v6
