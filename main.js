@@ -7,6 +7,8 @@ document.addEventListener('click',function(e){
 /* Older versions kept a copy of trip data on the phone; remove it. */
 try{ Object.keys(localStorage).forEach(function(k){ if(k.indexOf('splitit_cache_')===0) localStorage.removeItem(k); }); }catch(e){}
 
+if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){ try{ navigator.serviceWorker.register('sw.js').catch(function(){}); }catch(e){} }
+
 /* =========================================================
    START
    ========================================================= */

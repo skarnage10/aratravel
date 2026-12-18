@@ -148,6 +148,7 @@ function askPin(msg){
 function ensureUnlocked(){ return locked()?askPin('Enter the journey PIN to make changes on this phone.'):Promise.resolve(); }
 /* Run a change; if the server asks for the PIN, ask once and try again. */
 function write(make){
+  if(S.offline) return Promise.reject(new Error('You\'re offline. This needs a connection.'));
   return make(pin()).catch(function(e){
     if(/^PIN:/.test(e.message)){
       store('splitit_pin_'+S.tripId,null);
@@ -311,12 +312,13 @@ function loadTrip(){
   call('getTrip',S.tripId,pin()).then(setData).catch(function(e){
     if(/^PIN:/.test(e.message)){ store('splitit_pin_'+S.tripId,null); store('splitit_cache_'+S.tripId,null); S.data=null; return renderPinGate(e.message.replace(/^PIN:\s*/,'')); }
     if(/deleted/.test(e.message)){ forgetTrip(S.tripId); S.data=null; }
+    else if(!S.data&&/connection|reach the server/i.test(e.message)&&openOffline()) return;
     if(!S.data){ $('app').innerHTML='<div class="topbar"><div class="wordmark">'+WORDMARK+'</div></div><div class="empty"><b>This journey couldn\'t be opened</b>'+esc(e.message)+'<div style="margin-top:18px"><button class="btn soft" data-home>Back to your journeys</button></div></div>'; }
     else toast(e.message,5000);
   });
 }
 function forgetTrip(id){
-  ['splitit_cache_','splitit_pin_','splitit_me_','splitit_cur_','splitit_tab_'].forEach(function(k){ store(k+id,null); });
+  ['splitit_cache_','splitit_pin_','splitit_me_','splitit_cur_','splitit_tab_','splitit_offline_'].forEach(function(k){ store(k+id,null); });
   store('splitit_recent',JSON.stringify(JSON.parse(store('splitit_recent')||'[]').filter(function(r){ return r.id!==id; })));
 }
 /* Full-screen PIN entry shown before a protected trip opens. */
@@ -345,8 +347,25 @@ function mergeData(d){ // a reply with only part of the trip (e.g. just ideas) u
   if(d&&d.partial&&S.data){ Object.keys(d).forEach(function(k){ if(k!=='partial') S.data[k]=d[k]; }); } else S.data=d;
 }
 function setData(d){
-  mergeData(d); remember(S.tripId,S.data.trip.name); afterLoad();
+  mergeData(d); S.offline=null; remember(S.tripId,S.data.trip.name); saveOffline(); afterLoad();
 }
+/* A view-only copy of the itinerary on this phone, for when there's no signal.
+   Only kept on phones that are unlocked with the PIN (or journeys with no PIN). No expenses, no PIN. */
+function saveOffline(){
+  var d=S.data; if(!d||!d.trip||locked()) return;
+  var keep=['ideaId','name','city','neighbourhood','category','timeOfDay','rainy','notes','dayDate','order','time','pinned','voters'];
+  var copy={ at:Date.now(), data:{ trip:{name:d.trip.name,members:d.trip.members,baseCurrency:d.trip.baseCurrency,hasPin:d.trip.hasPin},
+    stays:d.stays||[], ideas:(d.ideas||[]).filter(function(i){ return i.dayDate; }).map(function(i){ var o={}; keep.forEach(function(k){ o[k]=i[k]; }); return o; }),
+    serverVersion:d.serverVersion } };
+  store('splitit_offline_'+S.tripId,JSON.stringify(copy));
+}
+function openOffline(){
+  var c=null; try{ c=JSON.parse(store('splitit_offline_'+S.tripId)||'null'); }catch(e){}
+  if(!c||!c.data) return false;
+  S.data=c.data; S.data.expenses=[]; S.data.balances={}; S.data.settlements=[]; S.offline=c.at;
+  afterLoad(); return true;
+}
+window.addEventListener('online',function(){ if(S.offline&&S.tripId) loadTrip(); });
 function afterLoad(){
   S.me=store('splitit_me_'+S.tripId)||'';
   if(S.data.trip.members.indexOf(S.me)<0) return renderWho();
@@ -369,6 +388,9 @@ function render(){
   var spent=0, myCost=0; d.expenses.forEach(function(x){ if(x.type!=='payment'){ spent+=x.baseCents; myCost+=x.split[S.me]||0; } });
   var lbl=mb>0?'You\'re owed':mb<0?'You owe':'You\'re';
   var big=mb===0?'all square':cents(Math.abs(mb));
+  if(!S.tab&&!S.openedOnce&&typeof todayInTrip==='function'&&todayInTrip()){ S.tab='plan'; S.planView='today'; }
+  S.openedOnce=true;
+  if(S.offline){ S.tab='plan'; if(S.planView==='stays') S.planView=null; }
   if(!S.tab) S.tab=store('splitit_tab_'+S.tripId)||(d.expenses.length?'activity':'ideas');
   var money=S.tab==='activity'||S.tab==='balances';
   var head=
@@ -381,13 +403,14 @@ function render(){
     '<div class="stub"><div class="lbl">'+lbl+'</div><div class="big '+(mb>0?'pos':mb<0?'neg':'')+'" style="font-size:'+(big.length>12?17:big.length>10?19:22)+'px">'+big+'</div><div class="small">Your share '+cents(myCost)+'</div></div></section>');
   var lock=locked()?'<button class="lockbar" id="lockbar"><span aria-hidden="true">'+ic('lock')+'</span><span>View only on this phone</span><b>Enter PIN</b></button>'
     :!t.hasPin?'<button class="lockbar warnbar" id="nopin"><span aria-hidden="true">'+ic('warn')+'</span><span>No PIN: anyone with the link can see and change this journey</span><b>Add PIN</b></button>':'';
-  if(!(S.data.serverVersion>=NEED_SERVER)) lock=outdatedBar()+lock;
+  if(!(S.data.serverVersion>=NEED_SERVER)&&!S.offline) lock=outdatedBar()+lock;
+  if(S.offline){ var at=new Date(S.offline); lock='<div class="lockbar offbar"><span aria-hidden="true">'+ic('warn')+'</span><span>Offline. Itinerary as of '+esc(at.toLocaleString(undefined,{weekday:'short',hour:'numeric',minute:'2-digit'}))+', view only.</span></div>'; }
   $('app').innerHTML=head+lock+'<div id="body"></div>';
   bindOutdated();
   $('gear').onclick=openSettings;
   if($('lockbar')) $('lockbar').onclick=function(){ askPin().catch(noop); };
   if($('nopin')) $('nopin').onclick=function(){ openSettings(); setTimeout(function(){ var e=$('sPin'); if(e) e.scrollIntoView({block:'center'}); },350); };
-  Array.prototype.forEach.call(document.querySelectorAll('.tab'),function(b){ b.setAttribute('aria-current',String(b.dataset.tab===S.tab)); b.onclick=function(){ S.tab=b.dataset.tab; store('splitit_tab_'+S.tripId,S.tab); render(); window.scrollTo(0,0); }; });
+  Array.prototype.forEach.call(document.querySelectorAll('.tab'),function(b){ b.setAttribute('aria-current',String(b.dataset.tab===S.tab)); b.onclick=function(){ if(S.offline&&b.dataset.tab!=='plan'){ toast('You\'re offline. Only the itinerary is available.',3000); return; } S.tab=b.dataset.tab; store('splitit_tab_'+S.tripId,S.tab); render(); window.scrollTo(0,0); }; });
   $('fab').setAttribute('aria-label',S.tab==='ideas'?'Add ideas':S.tab==='plan'?'Add a stay':'Add an expense');
   if(S.tab==='balances') renderBalances(); else if(S.tab==='ideas') renderIdeas(); else if(S.tab==='plan') renderPlan(); else renderActivity();
 }

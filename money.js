@@ -96,7 +96,7 @@ function markPaid(s){
 /* =========================================================
    ADD: choose a way
    ========================================================= */
-$('fab').onclick=function(){ ensureUnlocked().then(S.tab==='ideas'?openAddIdea:S.tab==='plan'?function(){ openStayForm(null); }:openAdd).catch(noop); };
+$('fab').onclick=function(){ if(S.offline){ toast('You\'re offline. Adding needs a connection.',3000); return; } ensureUnlocked().then(S.tab==='ideas'?openAddIdea:S.tab==='plan'?function(){ openStayForm(null); }:openAdd).catch(noop); };
 function openAdd(){
   openSheet('<div class="head"><h3>Add an expense</h3><button class="close" aria-label="Close" data-close>✕</button></div>'+
     '<div class="ways">'+
@@ -252,7 +252,7 @@ function openForm(x,ai){
     people:x?Object.keys(x.split):(ai&&ai.people)||t.members.slice(), mode:'equal', exact:{},
     items:x&&x.items?x.items.map(function(i){ return {name:i.name,amount:Number(i.amount).toFixed(2),people:i.people.slice()}; })
          :(ai&&ai.items||[]).map(function(i){ return {name:i.name,amount:Number(i.amount).toFixed(2),people:[]}; }),
-    charges:(ai&&ai.charges)||[]
+    charges:(ai&&ai.charges)||[], stay:!!(ai&&ai.stay)
   };
   if(x&&x.items) f.mode='items';
   else if(!x&&f.items.length>=2) f.mode='items';
@@ -261,7 +261,7 @@ function openForm(x,ai){
   if(!/^[A-Z]{3}$/.test(f.currency)) f.currency=t.baseCurrency;
   if(CURRENCIES.indexOf(f.currency)<0) CURRENCIES.push(f.currency);
 
-  openSheet('<div class="head"><h3>'+(x?'Edit expense':ai?'Check and save':'New expense')+'</h3><button class="close" aria-label="Close" data-close>✕</button></div>'+
+  openSheet('<div class="head"><h3>'+(x?'Edit expense':ai&&ai.stay?'Log expense':ai?'Check and save':'New expense')+'</h3><button class="close" aria-label="Close" data-close>✕</button></div>'+
     '<div class="amountbox"><input id="fAmt" type="number" inputmode="decimal" step="0.01" min="0" placeholder="0.00" aria-label="Amount" value="'+esc(f.amount)+'">'+
       '<select id="fCur" aria-label="Currency">'+CURRENCIES.map(function(c){return '<option'+(c===f.currency?' selected':'')+'>'+esc(c)+'</option>';}).join('')+'</select></div>'+
     '<div class="conv" id="fConv"></div>'+
@@ -429,7 +429,7 @@ function save(){
     rate:rate||0, baseCents:rate?Math.round(amt*rate*100):0, paidBy:f.paidBy, split:{}, category:body.category, _saving:true };
   var prev=f.id?S.data.expenses.filter(function(x){ return x.expenseId===f.id; })[0]:null;
   S.data.expenses=S.data.expenses.filter(function(x){ return x.expenseId!==local.expenseId; }); S.data.expenses.unshift(local);
-  closeSheet(); S.tab='activity'; S.filter='all'; render();
+  closeSheet(); if(!f.stay){ S.tab='activity'; S.filter='all'; } render();
   write(function(p){ return call('saveExpense',S.tripId,body,p); }).then(function(d){
     setData(d); toast(f.id?'Changes saved':'Expense saved');
   }).catch(function(e){

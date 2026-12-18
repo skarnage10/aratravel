@@ -30,10 +30,13 @@ function renderIdeas(){
   ideas.forEach(function(i){ cats[i.category]=1; });
   if(F.city!=='all'&&cities.indexOf(F.city)<0) F.city='all';
   var chip=function(k,v,label,on){ return '<button class="chip" data-k="'+k+'" data-v="'+esc(v)+'" aria-pressed="'+on+'">'+label+'</button>'; };
-  var filters=(cities.length>1?'<div class="chips" role="toolbar" aria-label="Filter by city">'+chip('city','all','All cities',F.city==='all')+cities.map(function(c){ return chip('city',c,esc(c),F.city===c); }).join('')+'</div>':'')+
-    '<div class="chips" role="toolbar" aria-label="Filter by category">'+chip('cat','all','All',F.cat==='all')+
-      Object.keys(IDEA_CATS).filter(function(k){ return cats[k]; }).map(function(k){ return chip('cat',k,IDEA_CATS[k].e+' '+IDEA_CATS[k].l,F.cat===k); }).join('')+
-      chip('rainy','1',ic('rain')+' Rainy-day',F.rainy)+chip('unsched','1','Unscheduled',F.unsched)+'</div>';
+  var anyRain=ideas.some(function(i){ return i.rainy; }), anyPlanned=ideas.some(function(i){ return i.dayDate; });
+  var isAll=F.city==='all'&&F.cat==='all'&&!F.rainy&&!F.unsched;
+  // one row, one filter at a time: tapping a filter replaces the previous one
+  var filters='<div class="chips" role="radiogroup" aria-label="Show">'+chip('all','all','All',isAll)+
+    (cities.length>1?cities.map(function(c){ return chip('city',c,esc(c),F.city===c); }).join(''):'')+
+    Object.keys(IDEA_CATS).filter(function(k){ return cats[k]; }).map(function(k){ return chip('cat',k,IDEA_CATS[k].e+' '+IDEA_CATS[k].l,F.cat===k); }).join('')+
+    (anyRain?chip('rainy','1',ic('rain')+' Rainy-day',F.rainy):'')+(anyPlanned?chip('unsched','1','Not planned',F.unsched):'')+'</div>';
   var shown=ideas.filter(function(i){
     return (F.city==='all'||i.city.toLowerCase()===F.city.toLowerCase())&&(F.cat==='all'||i.category===F.cat)&&(!F.rainy||i.rainy)&&(!F.unsched||!i.dayDate);
   }).sort(function(a,b){ return b.voters.length-a.voters.length||b.createdAt-a.createdAt; });
@@ -43,8 +46,10 @@ function renderIdeas(){
   $('body').innerHTML='<div class="sechead"><h2>Ideas</h2><span class="muted">'+ideas.length+' place'+(ideas.length===1?'':'s')+'</span></div>'+filters+swipeHint()+
     (shown.length?order.map(function(c){ return (order.length>1||cities.length>1?'<div class="day">'+esc(c)+'</div>':'')+'<div class="ideas">'+groups[c].map(ideaCard).join('')+'</div>'; }).join('')
       :'<div class="empty" style="padding:28px 10px">Nothing matches these filters.</div>');
+  var act=document.querySelector('#body .chip[aria-pressed=true]'); if(act&&act.dataset.k!=='all') act.scrollIntoView({block:'nearest',inline:'center'});
   Array.prototype.forEach.call(document.querySelectorAll('#body .chip'),function(b){ b.onclick=function(){
-    var k=b.dataset.k; if(k==='rainy'||k==='unsched') F[k]=!F[k]; else F[k]=b.dataset.v; renderIdeas(); }; });
+    var k=b.dataset.k, on=b.getAttribute('aria-pressed')==='true';
+    setIdeaFilter(on||k==='all'?null:k,b.dataset.v); renderIdeas(); }; });
   Array.prototype.forEach.call(document.querySelectorAll('.idea'),function(el){
     if(/^tmp/.test(el.dataset.id)) return; // still saving
     el.querySelector('.ibody').onclick=function(){ ensureUnlocked().then(function(){ openIdea(el.dataset.id); }).catch(noop); };
@@ -55,6 +60,11 @@ function renderIdeas(){
     bindSwipe(el,{ tap:false, del:function(id){ ensureUnlocked().then(function(){ removeIdea(id); }).catch(function(){ renderIdeas(); }); },
       edit:function(id){ ensureUnlocked().then(function(){ openIdea(id); }).catch(noop); }, menu:ideaMenu });
   });
+}
+/* Only one filter is ever on. Tapping the active one again goes back to All. */
+function setIdeaFilter(k,v){
+  S.ideaF={city:'all',cat:'all',rainy:false,unsched:false};
+  if(k==='city') S.ideaF.city=v; else if(k==='cat') S.ideaF.cat=v; else if(k==='rainy') S.ideaF.rainy=true; else if(k==='unsched') S.ideaF.unsched=true;
 }
 function ideaCard(i){
   var c=IDEA_CATS[i.category]||IDEA_CATS.other, mine=i.voters.indexOf(S.me)>=0;
@@ -196,7 +206,7 @@ function openPicker(cards){
 function openIdea(id){
   var x=id?(S.data.ideas||[]).filter(function(i){ return i.ideaId===id; })[0]:null;
   if(id&&!x) return;
-  var f={ name:x?x.name:'', city:x?x.city:(S.ideaF.city!=='all'?S.ideaF.city:(tripCities()[0]||'')), neighbourhood:x?x.neighbourhood:'',
+  var f={ name:x?x.name:'', city:x?x.city:(S.newIdeaCity||(S.ideaF.city!=='all'?S.ideaF.city:(tripCities()[0]||''))), neighbourhood:x?x.neighbourhood:'',
     category:x?x.category:'food', timeOfDay:x?x.timeOfDay:'any', rainy:x?x.rainy:false, removeNotes:[] };
   var cities=tripCities();
   var notes=x?x.notes.map(function(n,k){ n._k=k; return n; }).filter(function(n){ return n.text||n.link; }):[];
