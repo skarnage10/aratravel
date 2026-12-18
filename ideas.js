@@ -64,7 +64,7 @@ function ideaCard(i){
     '<div class="idea sw-fg'+(i._saving?' saving':'')+'" data-id="'+esc(i.ideaId)+'">'+
     '<button class="ibody"><span class="tile" style="background:'+c.c+'">'+c.e+'</span><span class="mid">'+
       '<span class="t">'+esc(i.name)+'</span><span class="s">'+esc(where||'Add a city')+'</span>'+
-      '<span class="tags">'+(i._saving?'<span class="tag wait">Saving…</span>':'')+'<span class="tag">'+esc(TOD[i.timeOfDay]||'Any time')+'</span>'+(i.rainy?'<span class="tag">☔ Rainy-day</span>':'')+(i.dayDate?'<span class="tag on">Scheduled</span>':'')+'</span></span></button>'+
+      '<span class="tags">'+(i._saving?'<span class="tag wait">Saving…</span>':'')+'<span class="tag">'+esc(TOD[i.timeOfDay]||'Any time')+'</span>'+(i.rainy?'<span class="tag">☔ Rainy-day</span>':'')+(i.dayDate?'<span class="tag on">'+esc(fmtDay(i.dayDate,{weekday:'short',day:'numeric',month:'short'}))+(i.time?' '+esc(niceTime(i.time)):'')+'</span>':'')+'</span></span></button>'+
     '<button class="vote" aria-pressed="'+mine+'" aria-label="'+(mine?'Remove your vote':'Vote')+' for '+esc(i.name)+'">'+
       '<span class="heart" aria-hidden="true">'+(mine?'♥':'♡')+'</span><b>'+i.voters.length+'</b><span class="faces">'+faces+'</span></button></div></div>';
 }
@@ -215,7 +215,8 @@ function openIdea(id){
         (n.by?'<small> '+esc(n.by)+'</small>':'')+'</span><button class="ix" aria-label="Remove note">✕</button></div>'; }).join('')+'</div>':'')+
     '<div class="field"><label for="dNote">'+(x?'Add a note':'Note')+'</label><input class="input" id="dNote" placeholder="e.g. Cash only, order the truffle ramen" autocomplete="off"></div>'+
     '<div class="field"><label for="dLink">Link (optional)</label><input class="input" id="dLink" inputmode="url" placeholder="https://…" autocomplete="off"></div>'+
-    (x?'<div class="field"><a class="btn soft" id="dMaps" target="_blank" rel="noopener noreferrer" href="'+esc(mapsUrl(x.name,x.neighbourhood,x.city))+'">Open in Google Maps</a></div>':'')+
+    (x?'<div class="field"><button class="btn soft" id="dPlan">'+(x.dayDate?'Planned for '+esc(fmtDay(x.dayDate,{weekday:'short',day:'numeric',month:'short'}))+(x.time?', '+esc(niceTime(x.time)):'')+'. Change':'Add to a day in the plan')+'</button></div>'+
+      '<div class="field" style="margin-top:8px"><a class="btn soft" id="dMaps" target="_blank" rel="noopener noreferrer" href="'+esc(mapsUrl(x.name,x.neighbourhood,x.city))+'">Open in Google Maps</a></div>':'')+
     '<div id="dErr"></div><div class="actions">'+(x?'<button class="btn danger" id="dDel" style="width:auto;padding:0 18px">Delete</button>':'')+'<button class="btn mango" id="dSave">'+(x?'Save':'Add place')+'</button></div>');
   function drawPick(){
     $('dCat').innerHTML=Object.keys(IDEA_CATS).map(function(k){ return '<button class="opt" data-k="'+k+'" aria-pressed="'+(f.category===k)+'"><span class="em" style="background:'+IDEA_CATS[k].c+'">'+IDEA_CATS[k].e+'</span>'+IDEA_CATS[k].l+'</button>'; }).join('');
@@ -228,6 +229,7 @@ function openIdea(id){
   Array.prototype.forEach.call(document.querySelectorAll('.note .ix'),function(b){ b.onclick=function(){ var el=b.parentNode; f.removeNotes.push(+el.dataset.k); el.remove(); }; });
   if(x) $('dVote').onclick=function(){ closeSheet(); toggleVote(x.ideaId); };
   if(x) $('dDel').onclick=function(){ closeSheet(); removeIdea(x.ideaId); };
+  if(x) $('dPlan').onclick=function(){ if(!tripDays().length){ toast('Add your stays in the Plan tab first',4000); return; } openStop(x.ideaId); };
   if(!x) setTimeout(function(){ $('dName').focus(); },300);
   $('dSave').onclick=function(){
     var body={ ideaId:x?x.ideaId:'', name:$('dName').value, city:$('dCity').value, neighbourhood:$('dArea').value, category:f.category,

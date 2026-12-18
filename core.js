@@ -67,7 +67,7 @@ function call(action){
       throw e; })
     .then(function(v){ return v; },function(e){ if(/^Unknown action/.test(e.message)) throw new Error(OUTDATED); throw e; });
 }
-var NEED_SERVER=7;
+var NEED_SERVER=8;
 var OUTDATED='The server is running an old version of Code.gs. In Apps Script click Deploy, Manage deployments, the pencil icon, Version: New version, then Deploy.';
 function outdatedBar(){ return '<button class="lockbar warnbar" id="oldsrv"><span aria-hidden="true">⚠️</span><span>Server needs updating. Some features won\'t work.</span><b>How?</b></button>'; }
 function bindOutdated(){ if($('oldsrv')) $('oldsrv').onclick=function(){ toast(OUTDATED,9000); }; }
