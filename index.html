@@ -502,6 +502,35 @@ h2.small{font-size:21px;margin:22px 4px 8px}
 .tomorrow{background:var(--card);border:1px solid var(--line);border-radius:var(--r-md);padding:10px 14px;display:grid;gap:6px;font-size:14px}
 .tomorrow .stime{display:inline-block;width:70px}
 .offbar{background:var(--tint)}
+
+/* ---------- v13: sparks, quiet curation ---------- */
+.cover{margin:10px 4px 6px}
+.cover h1{font:500 40px/1.02 var(--display);letter-spacing:-.02em;margin:0 0 8px}
+.cover p{margin:0;color:var(--muted);font-size:14px}
+.vibes{display:flex;gap:22px;overflow-x:auto;scrollbar-width:none;margin:18px -16px 6px;padding:0 20px 2px;border-bottom:1px solid var(--line)}
+.vibes::-webkit-scrollbar{display:none}
+.vibe{flex:none;padding:10px 0 11px;font-size:14px;font-weight:500;color:var(--muted);border-bottom:1.5px solid transparent;margin-bottom:-1px;white-space:nowrap}
+.vibe[aria-pressed=true]{color:var(--ink);border-bottom-color:var(--ink)}
+.cityh{font:500 22px/1.2 var(--display);letter-spacing:-.01em;margin:22px 4px 10px;scroll-margin-top:12px}
+.idea{position:relative}
+.idea .ibody{padding:14px 56px 14px 14px}
+.idea .t{font:600 16px/1.3 var(--body)}
+.idea .vb{display:block;font:italic 500 16px/1.3 var(--display);color:var(--ink-2);margin-top:5px;white-space:normal}
+.tag.must{background:transparent;color:#8A7250;border:1px solid var(--champagne)}
+.tag.must .ic{color:var(--champagne)}
+.idea .vote{position:absolute;top:8px;right:6px;width:auto;border:0;background:none!important;padding:6px;display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+.vote .star{color:#B5AFA5;line-height:0}.vote .star .ic{width:22px;height:22px}
+.vote[aria-pressed=true] .star{color:var(--champagne)}.vote[aria-pressed=true] .star .ic{fill:var(--champagne)}
+.vote .faces{display:flex;flex-direction:row-reverse;min-height:0}
+.sf{width:20px;height:20px;border-radius:50%;background:var(--champagne);color:var(--ink);font:600 8.5px/20px var(--body);text-align:center;border:1.5px solid var(--card);margin-left:-6px;letter-spacing:.02em}
+.sf.more{background:var(--tint);color:var(--ink)}
+.vote.big{position:static;flex-direction:row;align-items:center;gap:8px;border:1px solid var(--line)!important;border-radius:99px;padding:8px 14px;font-weight:600;font-size:14px}
+.vote.big[aria-pressed=true]{border-color:var(--champagne)!important}
+.pick .vb{display:block;font:italic 500 15px/1.3 var(--display);color:var(--ink-2);margin-top:3px}
+.thinking .shots{position:relative;display:inline-block}
+.thinking .shots span{position:absolute;right:-8px;bottom:6px;background:var(--ink);color:var(--paper);font-size:12px;font-weight:600;border-radius:99px;padding:3px 8px}
+.linkish{color:var(--ink);text-decoration:underline;text-underline-offset:2px;font:inherit}
+.tripcard .code{font-size:15px;letter-spacing:0;overflow:hidden}
 </style>
 </head>
 <body>

@@ -17,39 +17,46 @@ function mapsUrl(name,area,city){ return 'https://www.google.com/maps/search/?ap
 function safeHref(u){ return /^https?:\/\//i.test(String(u||''))?String(u):''; }
 function linkLabel(u){ try{ var h=new URL(u).hostname.replace(/^www\./,''); return /instagram/.test(h)?'Instagram':/tiktok/.test(h)?'TikTok':/google\./.test(h)||/goo\.gl/.test(h)?'Google Maps':/youtu/.test(h)?'YouTube':h; }catch(e){ return 'Link'; } }
 
-/* ---------- the Ideas tab ---------- */
+/* ---------- Curate: the group's sparks ---------- */
+var VIBES=[['all','All Sparks'],['dine','Dine'],['wander','Wander'],['must','Must-Visit']];
+var DINE={food:1,cafe:1,nightlife:1};
+/* Must-Visit: starred by more than half the group */
+function isMust(i){ return i.voters.length*2>S.data.trip.members.length; }
+function vibeMatch(i,v){ return v==='dine'?!!DINE[i.category]:v==='wander'?!DINE[i.category]:v==='must'?isMust(i):true; }
+function setIdeaFilter(v){ S.ideaF={v:VIBES.some(function(x){ return x[0]===v; })?v:'all'}; }
+function collectedBy(ideas){
+  var n={}, order=[]; ideas.forEach(function(i){ var a=i.addedBy; if(!a) return; if(!n[a]){ n[a]=0; order.push(a); } n[a]++; });
+  order.sort(function(a,b){ return n[b]-n[a]; });
+  if(!order.length) return '';
+  if(order.length<=3) return order.length===1?order[0]:order.slice(0,-1).join(', ')+' & '+order[order.length-1];
+  return order.slice(0,2).join(', ')+' and '+(order.length-2)+' others';
+}
 function renderIdeas(){
-  var d=S.data, ideas=d.ideas||[], F=S.ideaF;
+  var d=S.data, ideas=d.ideas||[], F=S.ideaF, t=d.trip;
+  var by=collectedBy(ideas);
+  var cover='<header class="cover"><h1>'+esc(t.name)+'</h1><p>'+(ideas.length?ideas.length+' spark'+(ideas.length===1?'':'s')+' collected'+(by?' by '+esc(by):''):'A place for everything the group finds')+'</p></header>';
   if(!ideas.length){
-    $('body').innerHTML='<div class="empty"><b>Nothing curated yet</b>Paste a caption, a blog list or a Google Maps link. Ara turns it into places the group can vote on.'+
-      '<div style="margin-top:18px"><button class="btn mango" id="eAdd">Add the first ideas</button></div></div>';
+    $('body').innerHTML=cover+'<div class="empty"><b>Nothing sparked yet</b>Paste a TikTok link or a caption, or add screenshots. Ara turns them into sparks the group can star.'+
+      '<div style="margin-top:18px"><button class="btn mango" id="eAdd">Add the first sparks</button></div></div>';
     $('eAdd').onclick=function(){ ensureUnlocked().then(openAddIdea).catch(noop); };
     return;
   }
-  var cities=tripCities(), cats={};
-  ideas.forEach(function(i){ cats[i.category]=1; });
-  if(F.city!=='all'&&cities.indexOf(F.city)<0) F.city='all';
-  var chip=function(k,v,label,on){ return '<button class="chip" data-k="'+k+'" data-v="'+esc(v)+'" aria-pressed="'+on+'">'+label+'</button>'; };
-  var anyRain=ideas.some(function(i){ return i.rainy; }), anyPlanned=ideas.some(function(i){ return i.dayDate; });
-  var isAll=F.city==='all'&&F.cat==='all'&&!F.rainy&&!F.unsched;
-  // one row, one filter at a time: tapping a filter replaces the previous one
-  var filters='<div class="chips" role="radiogroup" aria-label="Show">'+chip('all','all','All',isAll)+
-    (cities.length>1?cities.map(function(c){ return chip('city',c,esc(c),F.city===c); }).join(''):'')+
-    Object.keys(IDEA_CATS).filter(function(k){ return cats[k]; }).map(function(k){ return chip('cat',k,IDEA_CATS[k].e+' '+IDEA_CATS[k].l,F.cat===k); }).join('')+
-    (anyRain?chip('rainy','1',ic('rain')+' Rainy-day',F.rainy):'')+(anyPlanned?chip('unsched','1','Not planned',F.unsched):'')+'</div>';
-  var shown=ideas.filter(function(i){
-    return (F.city==='all'||i.city.toLowerCase()===F.city.toLowerCase())&&(F.cat==='all'||i.category===F.cat)&&(!F.rainy||i.rainy)&&(!F.unsched||!i.dayDate);
-  }).sort(function(a,b){ return b.voters.length-a.voters.length||b.createdAt-a.createdAt; });
+  var cities=tripCities();
+  if(!VIBES.some(function(x){ return x[0]===F.v; })) F.v='all';
+  var filters='<nav class="vibes" aria-label="Show">'+VIBES.map(function(x){
+    return '<button class="vibe" data-v="'+x[0]+'" aria-pressed="'+(F.v===x[0])+'">'+x[1]+'</button>'; }).join('')+'</nav>';
+  var shown=ideas.filter(function(i){ return vibeMatch(i,F.v); })
+    .sort(function(a,b){ return b.voters.length-a.voters.length||b.createdAt-a.createdAt; });
   var groups={}, order=[];
   shown.forEach(function(i){ var c=i.city||'No city'; if(!groups[c]){ groups[c]=[]; order.push(c); } groups[c].push(i); });
   order.sort(function(a,b){ var x=cities.indexOf(a), y=cities.indexOf(b); return (x<0?99:x)-(y<0?99:y); });
-  $('body').innerHTML='<div class="sechead"><h2>Ideas</h2><span class="muted">'+ideas.length+' place'+(ideas.length===1?'':'s')+'</span></div>'+filters+swipeHint()+
-    (shown.length?order.map(function(c){ return (order.length>1||cities.length>1?'<div class="day">'+esc(c)+'</div>':'')+'<div class="ideas">'+groups[c].map(ideaCard).join('')+'</div>'; }).join('')
-      :'<div class="empty" style="padding:28px 10px">Nothing matches these filters.</div>');
-  var act=document.querySelector('#body .chip[aria-pressed=true]'); if(act&&act.dataset.k!=='all') act.scrollIntoView({block:'nearest',inline:'center'});
-  Array.prototype.forEach.call(document.querySelectorAll('#body .chip'),function(b){ b.onclick=function(){
-    var k=b.dataset.k, on=b.getAttribute('aria-pressed')==='true';
-    setIdeaFilter(on||k==='all'?null:k,b.dataset.v); renderIdeas(); }; });
+  var empty={dine:'No places to eat or drink yet.',wander:'Nothing to wander to yet.',must:'Nothing is starred by most of the group yet.'}[F.v]||'Nothing here yet.';
+  $('body').innerHTML=cover+filters+swipeHint()+
+    (shown.length?order.map(function(c){ return (order.length>1||cities.length>1?'<div class="cityh" data-city="'+esc(c)+'">'+esc(c)+'</div>':'')+'<div class="ideas">'+groups[c].map(ideaCard).join('')+'</div>'; }).join('')
+      :'<div class="empty" style="padding:28px 10px">'+empty+'</div>');
+  if(S.scrollCity){ var h=Array.prototype.filter.call(document.querySelectorAll('.cityh'),function(e){ return sameCityC(e.dataset.city,S.scrollCity); })[0]; S.scrollCity=null; if(h) setTimeout(function(){ h.scrollIntoView({block:'start'}); },50); }
+  Array.prototype.forEach.call(document.querySelectorAll('#body .vibe'),function(b){ b.onclick=function(){
+    setIdeaFilter(b.getAttribute('aria-pressed')==='true'?'all':b.dataset.v); renderIdeas(); }; });
   Array.prototype.forEach.call(document.querySelectorAll('.idea'),function(el){
     if(/^tmp/.test(el.dataset.id)) return; // still saving
     el.querySelector('.ibody').onclick=function(){ ensureUnlocked().then(function(){ openIdea(el.dataset.id); }).catch(noop); };
@@ -61,24 +68,26 @@ function renderIdeas(){
       edit:function(id){ ensureUnlocked().then(function(){ openIdea(id); }).catch(noop); }, menu:ideaMenu });
   });
 }
-/* Only one filter is ever on. Tapping the active one again goes back to All. */
-function setIdeaFilter(k,v){
-  S.ideaF={city:'all',cat:'all',rainy:false,unsched:false};
-  if(k==='city') S.ideaF.city=v; else if(k==='cat') S.ideaF.cat=v; else if(k==='rainy') S.ideaF.rainy=true; else if(k==='unsched') S.ideaF.unsched=true;
+/* Initials of who starred it, in small overlapping Champagne circles */
+function starFaces(voters,max){
+  max=max||3;
+  return voters.slice(0,max).map(function(v){ return '<span class="sf" title="'+esc(v)+'">'+esc(initials(v))+'</span>'; }).join('')+(voters.length>max?'<span class="sf more">+'+(voters.length-max)+'</span>':'');
 }
 function ideaCard(i){
   var c=IDEA_CATS[i.category]||IDEA_CATS.other, mine=i.voters.indexOf(S.me)>=0;
   var where=[i.neighbourhood,i.city].filter(Boolean).join(', ');
-  var faces=i.voters.slice(0,3).map(function(v){ return av(v,'mini'); }).join('')+(i.voters.length>3?'<span class="more">+'+(i.voters.length-3)+'</span>':'');
   return '<div class="swipe card" data-id="'+esc(i.ideaId)+'"><div class="sw-bg" aria-hidden="true"><span class="sw-edit">✎ Edit</span><span class="sw-del">Delete</span></div>'+
     '<div class="idea sw-fg'+(i._saving?' saving':'')+'" data-id="'+esc(i.ideaId)+'">'+
-    '<button class="ibody"><span class="tile" style="background:'+c.c+'">'+c.e+'</span><span class="mid">'+
+    '<button class="ibody"><span class="tile">'+c.e+'</span><span class="mid">'+
       '<span class="t">'+esc(i.name)+'</span><span class="s">'+esc(where||'Add a city')+'</span>'+
-      '<span class="tags">'+(i._saving?'<span class="tag wait">Saving…</span>':'')+(noStay(i.city)?'<span class="tag wait">No stay in '+esc(i.city||'any city')+'</span>':'')+'<span class="tag">'+esc(TOD[i.timeOfDay]||'Any time')+'</span>'+(i.rainy?'<span class="tag">'+ic('rain','inl')+' Rainy-day</span>':'')+(i.dayDate?'<span class="tag on">'+esc(fmtDay(i.dayDate,{weekday:'short',day:'numeric',month:'short'}))+(i.time?' '+esc(niceTime(i.time)):'')+'</span>':'')+'</span></span></button>'+
-    '<button class="vote" aria-pressed="'+mine+'" aria-label="'+(mine?'Remove your vote':'Vote')+' for '+esc(i.name)+'">'+
-      '<span class="heart" aria-hidden="true">'+ic('heart')+'</span><b>'+i.voters.length+'</b><span class="faces">'+faces+'</span></button></div></div>';
+      (i.vibe?'<span class="vb">'+esc(i.vibe)+'</span>':'')+
+      '<span class="tags">'+(i._saving?'<span class="tag wait">Saving…</span>':'')+(isMust(i)?'<span class="tag must">'+ic('star','inl')+' Must-Visit</span>':'')+(noStay(i.city)?'<span class="tag wait">No stay in '+esc(i.city||'any city')+'</span>':'')+
+        (i.timeOfDay&&i.timeOfDay!=='any'?'<span class="tag">'+esc(TOD[i.timeOfDay])+'</span>':'')+(i.rainy?'<span class="tag">'+ic('rain','inl')+' Rainy-day</span>':'')+
+        (i.dayDate?'<span class="tag on">'+esc(fmtDay(i.dayDate,{weekday:'short',day:'numeric',month:'short'}))+(i.time?' '+esc(niceTime(i.time)):'')+'</span>':'')+'</span></span></button>'+
+    '<button class="vote" aria-pressed="'+mine+'" aria-label="'+(mine?'Remove your star from ':'Star ')+esc(i.name)+(i.voters.length?', starred by '+esc(i.voters.join(', ')):'')+'">'+
+      '<span class="star" aria-hidden="true">'+ic('star')+'</span><span class="faces" aria-hidden="true">'+starFaces(i.voters)+'</span></button></div></div>';
 }
-/* Voting updates the screen at once, then tells the server. */
+/* Starring updates the screen at once, then tells the server. */
 function toggleVote(id){
   var i=(S.data.ideas||[]).filter(function(x){ return x.ideaId===id; })[0]; if(!i) return;
   ensureUnlocked().then(function(){
@@ -92,10 +101,10 @@ function toggleVote(id){
 
 /* ---------- adding ideas ---------- */
 function openAddIdea(){
-  openSheet('<div class="head"><h3>Add ideas</h3><button class="close" aria-label="Close" data-close>✕</button></div>'+
+  openSheet('<div class="head"><h3>Add sparks</h3><button class="close" aria-label="Close" data-close>✕</button></div>'+
     '<div class="ways">'+
-      '<button class="way primary" id="iPaste"><span class="e">'+ic('paste')+'</span><span><b>Paste a caption or link</b><small>Reels, TikToks, blogs, Maps</small></span></button>'+
-      '<button class="way" id="iShot"><span class="e">'+ic('image')+'</span><span><b>Screenshot</b><small>Of a post or list</small></span></button>'+
+      '<button class="way primary" id="iPaste"><span class="e">'+ic('paste')+'</span><span><b>Paste a link or caption</b><small>TikTok links, captions, blogs, Maps</small></span></button>'+
+      '<button class="way" id="iShot"><span class="e">'+ic('image')+'</span><span><b>Screenshots</b><small>One or several, like a carousel</small></span></button>'+
       '<button class="way" id="iSay"><span class="e">'+ic('mic')+'</span><span><b>Say it</b><small>“Tsukiji market for breakfast”</small></span></button>'+
       '<button class="way" id="iManual"><span class="e">'+ic('pen')+'</span><span><b>Add one myself</b><small>Fill in the details</small></span></button>'+
     '</div>');
@@ -106,35 +115,46 @@ function openAddIdea(){
   $('iManual').onclick=function(){ openIdea(null); };
 }
 function openIdeaPaste(){
-  openSheet('<div class="head"><h3>Paste a caption or link</h3><button class="close" aria-label="Close" data-close>✕</button></div>'+
-    '<textarea class="input" id="ipText" style="min-height:150px" placeholder="Paste the caption text from Instagram or TikTok, a blog list, or a Google Maps link"></textarea>'+
-    '<p class="muted">For Instagram and TikTok, copy the caption text itself. A link on its own usually can\'t be read.</p>'+
+  openSheet('<div class="head"><h3>Paste a link or caption</h3><button class="close" aria-label="Close" data-close>✕</button></div>'+
+    '<textarea class="input" id="ipText" style="min-height:150px" placeholder="A TikTok link, an Instagram caption, a blog list or a Google Maps link"></textarea>'+
+    '<p class="muted">TikTok links are read for you. Instagram links can\'t be read, so copy the caption text or <button class="linkish" id="ipShots">add screenshots</button> instead.</p>'+
     (navigator.clipboard&&navigator.clipboard.readText?'<button class="btn soft" id="ipClip" style="margin-bottom:10px">Paste from clipboard</button>':'')+
     '<button class="btn mango" id="ipGo">Find places</button>');
   setTimeout(function(){ if($('ipText')) $('ipText').focus(); },300);
+  $('ipShots').onclick=function(){ $('shotInput').click(); };
   if($('ipClip')) $('ipClip').onclick=function(){ navigator.clipboard.readText().then(function(t){ $('ipText').value=t; }).catch(function(){ toast('Long-press the box and choose Paste instead.'); }); };
   $('ipGo').onclick=function(){ var t=$('ipText').value.trim(); if(!t) return toast('Paste something first'); runIdeaAI({text:t},'Finding places…'); };
 }
-/* screenshots: shrink like receipts */
-document.addEventListener('DOMContentLoaded',function(){
-  var inp=document.createElement('input'); inp.type='file'; inp.accept='image/*'; inp.id='shotInput'; inp.className='hidden';
-  document.body.appendChild(inp);
-  inp.onchange=function(){
-    var file=this.files[0]; this.value=''; if(!file) return;
+/* screenshots: pick one or several (up to 6), shrink each, read them together */
+function shrinkImage(file,max){
+  return new Promise(function(ok,fail){
     var url=URL.createObjectURL(file), img=new Image();
     img.onload=function(){
-      var max=1400, s=Math.min(1,max/Math.max(img.width,img.height)), c=document.createElement('canvas');
+      var s=Math.min(1,max/Math.max(img.width,img.height)), c=document.createElement('canvas');
       c.width=Math.round(img.width*s); c.height=Math.round(img.height*s); c.getContext('2d').drawImage(img,0,0,c.width,c.height);
-      var data=c.toDataURL('image/jpeg',0.8); URL.revokeObjectURL(url);
-      runIdeaAI({fileBase64:data.split(',')[1],mimeType:'image/jpeg'},'Reading your screenshot…',data);
+      URL.revokeObjectURL(url); ok(c.toDataURL('image/jpeg',0.78));
     };
-    img.onerror=function(){ toast('That image couldn\'t be opened. Try another.'); };
+    img.onerror=function(){ URL.revokeObjectURL(url); fail(new Error('bad image')); };
     img.src=url;
+  });
+}
+document.addEventListener('DOMContentLoaded',function(){
+  var inp=document.createElement('input'); inp.type='file'; inp.accept='image/*'; inp.multiple=true; inp.id='shotInput'; inp.className='hidden';
+  document.body.appendChild(inp);
+  inp.onchange=function(){
+    var list=Array.prototype.slice.call(this.files||[]); this.value=''; if(!list.length) return;
+    if(list.length>6){ toast('Using the first 6 screenshots',3000); list=list.slice(0,6); }
+    Promise.all(list.map(function(f){ return shrinkImage(f,list.length>1?1200:1400).catch(function(){ return null; }); })).then(function(urls){
+      urls=urls.filter(Boolean);
+      if(!urls.length){ toast('Those images couldn\'t be opened. Try others.'); return; }
+      runIdeaAI({files:urls.map(function(u){ return {fileBase64:undefined,data:u.split(',')[1],mimeType:'image/jpeg'}; })},
+        urls.length>1?'Reading your '+urls.length+' screenshots…':'Reading your screenshot…',urls[0],urls.length);
+    });
   };
 });
-function runIdeaAI(input,msg,preview){
+function runIdeaAI(input,msg,preview,count){
   var token=Math.random(); S.busyToken=token;
-  openSheet('<div class="thinking">'+(preview?'<img src="'+preview+'" alt="Your screenshot">':'')+'<div class="dots"><i></i><i></i><i></i></div>'+
+  openSheet('<div class="thinking">'+(preview?'<div class="shots"><img src="'+preview+'" alt="Your screenshot">'+(count>1?'<span>+'+(count-1)+'</span>':'')+'</div>':'')+'<div class="dots"><i></i><i></i><i></i></div>'+
     '<h3 style="margin:0 0 6px">'+esc(msg)+'</h3><p class="muted">Usually takes 3 to 10 seconds.</p><div style="margin-top:18px"><button class="btn soft" data-close>Cancel</button></div></div>');
   input.me=S.me;
   write(function(p){ return call('parseIdeas',S.tripId,input,p); }).then(function(r){
@@ -142,18 +162,19 @@ function runIdeaAI(input,msg,preview){
     var cards=Array.isArray(r)?r:(r.cards||[]), seen=r&&r.seen;
     if(!cards.length){
       openSheet('<div class="head"><h3>No places found</h3><button class="close" aria-label="Close" data-close>✕</button></div>'+
-        '<p style="margin-top:0">The AI couldn\'t find specific places in that. If you pasted only an Instagram or TikTok link, copy the caption text instead. For screenshots, make sure the place names are visible and not too small.</p>'+
+        '<p style="margin-top:0">Ara couldn\'t find specific places in that. Instagram links can\'t be read, so copy the caption text or add screenshots. For screenshots, make sure the place names are visible and not too small.</p>'+
         (seen?'<p class="muted">What the AI could read: “'+esc(seen)+'”</p>':'')+
         '<div class="two"><button class="btn soft" id="nfPaste">Paste again</button><button class="btn" id="nfManual">Add one myself</button></div>');
       $('nfPaste').onclick=openIdeaPaste; $('nfManual').onclick=function(){ openIdea(null); };
       return;
     }
     openPicker(cards);
+    if(r.tiktok) toast('Read the TikTok caption',2500);
   }).catch(function(e){
     if(S.busyToken!==token) return; if(e.cancelled) return closeSheet();
     openSheet('<div class="head"><h3>Couldn\'t read that</h3><button class="close" aria-label="Close" data-close>✕</button></div>'+
       '<div class="err" style="margin-top:0">'+esc(e.message)+'</div><div class="two" style="margin-top:16px"><button class="btn soft" id="eAgain">Try again</button><button class="btn" id="eManual">Add one myself</button></div>');
-    $('eAgain').onclick=function(){ runIdeaAI(input,msg,preview); };
+    $('eAgain').onclick=function(){ runIdeaAI(input,msg,preview,count); };
     $('eManual').onclick=function(){ openIdea(null); };
   });
 }
@@ -171,13 +192,14 @@ function openPicker(cards){
         return '<div class="pick" data-k="'+k+'"><span class="check" role="checkbox" tabindex="0" aria-checked="'+c.pick+'">'+(c.pick?'✓':'')+'</span>'+
           '<span class="tile" style="background:'+cat.c+'">'+cat.e+'</span><span class="mid"><span class="t">'+esc(c.name)+'</span>'+
           '<span class="s">'+esc([c.neighbourhood,c.city].filter(Boolean).join(', ')||'No city yet')+', '+esc((TOD[c.timeOfDay]||'Any time').toLowerCase())+'</span>'+
-          (c.sameAs?'<span class="dup">Already in ideas as '+esc(c.sameAsName)+'. Your vote will be added.</span>':'')+
+          (c.vibe?'<span class="vb">'+esc(c.vibe)+'</span>':'')+
+          (c.sameAs?'<span class="dup">Already a spark as '+esc(c.sameAsName)+'. Your star will be added.</span>':'')+
           (!c.city?'<span class="dup">Add a city so it shows up in the right place.</span>':'')+
           '<span class="pedit hidden"><input class="input" data-f="name" value="'+esc(c.name)+'" aria-label="Name">'+cityField('pc'+k,c.city,cities,'City').replace('id="pc'+k+'"','id="pc'+k+'" data-f="city" aria-label="City"')+''+
           '<input class="input" data-f="neighbourhood" value="'+esc(c.neighbourhood)+'" placeholder="Neighbourhood" aria-label="Neighbourhood"></span></span>'+
           '<button class="btn sm soft pe">Edit</button></div>';
       }).join('')+'</div>'+
-      '<div class="actions"><button class="btn mango" id="pkGo"'+(n?'':' disabled')+'>Add '+n+' place'+(n===1?'':'s')+'</button></div>');
+      '<div class="actions"><button class="btn mango" id="pkGo"'+(n?'':' disabled')+'>Add '+n+' spark'+(n===1?'':'s')+'</button></div>');
     Array.prototype.forEach.call(document.querySelectorAll('.pick'),function(el){
       var c=cards[+el.dataset.k];
       el.querySelector('.check').onclick=function(){ c.pick=!c.pick; draw(); };
@@ -188,11 +210,11 @@ function openPicker(cards){
     $('pkGo').onclick=function(){
       var chosen=cards.filter(function(c){ return c.pick; }); if(!chosen.length) return;
       // show them straight away; the server confirms in the background
-      closeSheet(); showPending(chosen); toast('Adding '+chosen.length+' place'+(chosen.length===1?'':'s')+'…',2000);
+      closeSheet(); showPending(chosen); toast('Adding '+chosen.length+' spark'+(chosen.length===1?'':'s')+'…',2000);
       write(function(p){ return call('addIdeas',S.tripId,chosen,S.me,p); }).then(function(r){
         mergeData(r.data); if(S.tab==='ideas') render();
         var msg=(r.added.length?'Added '+r.added.length:'')+(r.added.length&&r.merged.length?'. ':'')+
-          (r.merged.length?'Your vote was added to '+(r.merged.length===1?r.merged[0]:r.merged.length+' existing places'):'');
+          (r.merged.length?'Your star was added to '+(r.merged.length===1?r.merged[0]:r.merged.length+' existing sparks'):'');
         toastAction(msg||'Nothing new to add','Undo',function(){
           write(function(p){ return call('undoIdeas',S.tripId,r.batch,S.me,p); }).then(function(d){ mergeData(d); render(); toast('Undone'); }).catch(function(e){ if(!e.cancelled) toast(e.message,5000); });
         });
@@ -206,17 +228,18 @@ function openPicker(cards){
 function openIdea(id){
   var x=id?(S.data.ideas||[]).filter(function(i){ return i.ideaId===id; })[0]:null;
   if(id&&!x) return;
-  var f={ name:x?x.name:'', city:x?x.city:(S.newIdeaCity||(S.ideaF.city!=='all'?S.ideaF.city:(tripCities()[0]||''))), neighbourhood:x?x.neighbourhood:'',
-    category:x?x.category:'food', timeOfDay:x?x.timeOfDay:'any', rainy:x?x.rainy:false, removeNotes:[] };
+  var f={ name:x?x.name:'', city:x?x.city:(S.newIdeaCity||tripCities()[0]||''), neighbourhood:x?x.neighbourhood:'',
+    category:x?x.category:'food', timeOfDay:x?x.timeOfDay:'any', rainy:x?x.rainy:false, vibe:x?(x.vibe||''):'', removeNotes:[] };
   var cities=tripCities();
   var notes=x?x.notes.map(function(n,k){ n._k=k; return n; }).filter(function(n){ return n.text||n.link; }):[];
-  openSheet('<div class="head"><h3>'+(x?esc(x.name):'Add a place')+'</h3><button class="close" aria-label="Close" data-close>✕</button></div>'+
-    (x?'<div class="ivotes"><button class="vote big" id="dVote" aria-pressed="'+(x.voters.indexOf(S.me)>=0)+'"><span class="heart" aria-hidden="true">'+ic('heart')+'</span><b>'+x.voters.length+'</b></button>'+
-      '<span class="muted">'+(x.voters.length?esc(x.voters.join(', '))+' voted':'No votes yet')+(x.addedBy?'. Added by '+esc(x.addedBy):'')+'</span></div>':'')+
+  openSheet('<div class="head"><h3>'+(x?esc(x.name):'Add a spark')+'</h3><button class="close" aria-label="Close" data-close>✕</button></div>'+
+    (x?'<div class="ivotes"><button class="vote big" id="dVote" aria-pressed="'+(x.voters.indexOf(S.me)>=0)+'"><span class="star" aria-hidden="true">'+ic('star')+'</span>'+(x.voters.indexOf(S.me)>=0?'Starred':'Star')+'</button>'+
+      '<span class="muted">'+(x.voters.length?'Starred by '+esc(x.voters.join(', ')):'No stars yet')+(x.addedBy?'. Added by '+esc(x.addedBy):'')+'</span></div>':'')+
     '<datalist id="cityList">'+cities.map(function(c){ return '<option value="'+esc(c)+'">'; }).join('')+'</datalist>'+
     '<div class="field"><label for="dName">Place</label><input class="input" id="dName" value="'+esc(f.name)+'" placeholder="e.g. Tsukiji Outer Market" autocomplete="off"></div>'+
     '<div class="two"><div class="field"><label for="dCity">City</label>'+cityField('dCity',f.city,cities)+'</div>'+
     '<div class="field"><label for="dArea">Neighbourhood</label><input class="input" id="dArea" value="'+esc(f.neighbourhood)+'" autocomplete="off"></div></div>'+
+    '<div class="field"><label for="dVibe">Vibe</label><input class="input" id="dVibe" value="'+esc(f.vibe)+'" maxlength="120" placeholder="One line, e.g. Candlelit omakase, eight seats" autocomplete="off"></div>'+
     '<div class="field"><span class="lab">Category</span><div class="pick" id="dCat"></div></div>'+
     '<div class="field"><span class="lab">Best time</span><div class="pick" id="dTod"></div></div>'+
     '<div class="field"><button class="opt" id="dRain" aria-pressed="'+f.rainy+'"><span class="em">'+ic('rain')+'</span>Rainy-day friendly</button></div>'+
@@ -226,9 +249,9 @@ function openIdea(id){
         (n.by?'<small> '+esc(n.by)+'</small>':'')+'</span><button class="ix" aria-label="Remove note">✕</button></div>'; }).join('')+'</div>':'')+
     '<div class="field"><label for="dNote">'+(x?'Add a note':'Note')+'</label><input class="input" id="dNote" placeholder="e.g. Cash only, order the truffle ramen" autocomplete="off"></div>'+
     '<div class="field"><label for="dLink">Link (optional)</label><input class="input" id="dLink" inputmode="url" placeholder="https://…" autocomplete="off"></div>'+
-    (x?'<div class="field"><button class="btn soft" id="dPlan">'+(x.dayDate?'Planned for '+esc(fmtDay(x.dayDate,{weekday:'short',day:'numeric',month:'short'}))+(x.time?', '+esc(niceTime(x.time)):'')+'. Change':'Add to a day in the plan')+'</button></div>'+
+    (x?'<div class="field"><button class="btn soft" id="dPlan">'+(x.dayDate?'Planned for '+esc(fmtDay(x.dayDate,{weekday:'short',day:'numeric',month:'short'}))+(x.time?', '+esc(niceTime(x.time)):'')+'. Change':'Add to a day in the itinerary')+'</button></div>'+
       '<div class="field" style="margin-top:8px"><a class="btn soft" id="dMaps" target="_blank" rel="noopener noreferrer" href="'+esc(mapsUrl(x.name,x.neighbourhood,x.city))+'">Open in Google Maps</a></div>':'')+
-    '<div id="dErr"></div><div class="actions">'+(x?'<button class="btn danger" id="dDel" style="width:auto;padding:0 18px">Delete</button>':'')+'<button class="btn mango" id="dSave">'+(x?'Save':'Add place')+'</button></div>');
+    '<div id="dErr"></div><div class="actions">'+(x?'<button class="btn danger" id="dDel" style="width:auto;padding:0 18px">Delete</button>':'')+'<button class="btn mango" id="dSave">'+(x?'Save':'Add spark')+'</button></div>');
   function drawPick(){
     $('dCat').innerHTML=Object.keys(IDEA_CATS).map(function(k){ return '<button class="opt" data-k="'+k+'" aria-pressed="'+(f.category===k)+'"><span class="em" style="background:'+IDEA_CATS[k].c+'">'+IDEA_CATS[k].e+'</span>'+IDEA_CATS[k].l+'</button>'; }).join('');
     $('dTod').innerHTML=Object.keys(TOD).map(function(k){ return '<button class="opt notile" data-k="'+k+'" aria-pressed="'+(f.timeOfDay===k)+'">'+TOD[k]+'</button>'; }).join('');
@@ -244,16 +267,16 @@ function openIdea(id){
   if(!x) setTimeout(function(){ $('dName').focus(); },300);
   $('dSave').onclick=function(){
     var body={ ideaId:x?x.ideaId:'', name:$('dName').value, city:$('dCity').value, neighbourhood:$('dArea').value, category:f.category,
-      timeOfDay:f.timeOfDay, rainy:f.rainy, newNote:$('dNote').value, newLink:$('dLink').value, removeNotes:f.removeNotes };
+      timeOfDay:f.timeOfDay, rainy:f.rainy, vibe:$('dVibe').value.trim(), newNote:$('dNote').value, newLink:$('dLink').value, removeNotes:f.removeNotes };
     if($('dLink').value&&!safeHref($('dLink').value.trim())){ $('dErr').innerHTML='<div class="err">Links must start with https://</div>'; return; }
     if(!body.name.trim()||!body.city.trim()){ $('dErr').innerHTML='<div class="err">Enter the place and the city.</div>'; return; }
     closeSheet();
-    if(x){ Object.assign(x,{ name:body.name.trim(), city:body.city.trim(), neighbourhood:body.neighbourhood.trim(), category:body.category, timeOfDay:body.timeOfDay, rainy:body.rainy, _saving:true }); }
+    if(x){ Object.assign(x,{ name:body.name.trim(), city:body.city.trim(), neighbourhood:body.neighbourhood.trim(), category:body.category, timeOfDay:body.timeOfDay, rainy:body.rainy, vibe:body.vibe, _saving:true }); }
     else showPending([body]);
     S.tab='ideas'; render();
     write(function(p){ return call('saveIdea',S.tripId,body,S.me,p); }).then(function(r){
       mergeData(r.data); render();
-      if(r.merged) toastAction('Already in ideas. Your vote was added to '+r.merged,'Undo',function(){
+      if(r.merged) toastAction('Already a spark. Your star was added to '+r.merged,'Undo',function(){
         write(function(p){ return call('undoIdeas',S.tripId,r.batch,S.me,p); }).then(function(d){ mergeData(d); render(); }).catch(noop); });
       else toast(x?'Saved':'Added');
     }).catch(function(e){ clearPending(); loadTrip(); if(!e.cancelled) toast('Couldn\'t save: '+e.message,6000); });
@@ -278,7 +301,7 @@ function showPending(list){
     var hit=(S.data.ideas||[]).filter(function(i){ return (c.sameAs&&i.ideaId===c.sameAs); })[0];
     if(hit){ if(hit.voters.indexOf(S.me)<0) hit.voters.push(S.me); hit._saving=true; return; }
     S.data.ideas.push({ ideaId:'tmp'+Math.random().toString(36).slice(2), name:c.name, city:c.city||'', neighbourhood:c.neighbourhood||'', category:c.category||'other',
-      timeOfDay:c.timeOfDay||'any', rainy:!!c.rainy, notes:[], addedBy:S.me, voters:S.me?[S.me]:[], createdAt:Date.now(), dayDate:'', _saving:true });
+      timeOfDay:c.timeOfDay||'any', rainy:!!c.rainy, vibe:c.vibe||'', notes:[], addedBy:S.me, voters:S.me?[S.me]:[], createdAt:Date.now(), dayDate:'', _saving:true });
   });
   S.tab='ideas'; render();
 }
@@ -295,5 +318,36 @@ function ideaMenu(id){
     del:function(){ ensureUnlocked().then(function(){ removeIdea(id); }).catch(noop); } });
 }
 
-/* An idea whose city matches none of the stays can't be planned: say so on the card. */
+/* A spark whose city matches none of the stays can't be planned: say so on the card. */
 function noStay(city){ var st=S.data.stays||[]; return st.length&&!st.some(function(s){ return normCityC(s.city)===normCityC(city)&&normCityC(city); }); }
+
+/* ---------- sharing into Ara ----------
+   Android's Share menu and the iPhone Shortcut open Ara with ?url=… (and/or ?text=, ?title=).
+   The shared link is kept for this visit, the right journey opens, and Ara reads it straight away. */
+function captureShare(){
+  var p=new URLSearchParams(location.search), parts=[p.get('title'),p.get('text'),p.get('url')].filter(function(x){ return x&&x.trim(); });
+  if(!parts.length) return false;
+  var uniq=[]; parts.forEach(function(x){ if(!uniq.some(function(u){ return u.indexOf(x)>=0||x.indexOf(u)>=0; })) uniq.push(x.trim()); });
+  try{ sessionStorage.setItem('ara_share',uniq.join('\n').slice(0,4000)); }catch(e){}
+  var trip=p.get('trip'); history.replaceState(null,'',location.pathname+(trip?'?trip='+encodeURIComponent(trip):''));
+  return true;
+}
+function pendingShare(){ try{ return sessionStorage.getItem('ara_share')||''; }catch(e){ return ''; } }
+function consumeShare(){
+  var t=pendingShare(); if(!t||!S.data||!S.me) return;
+  try{ sessionStorage.removeItem('ara_share'); }catch(e){}
+  S.tab='ideas'; setTimeout(function(){ render(); ensureUnlocked().then(function(){ runIdeaAI({text:t},'Finding places…'); }).catch(noop); },50);
+}
+/* Shared without a journey link: go to the only journey, or ask which one */
+function routeShare(){
+  var recent=JSON.parse(store('splitit_recent')||'[]');
+  if(recent.length===1){ location.replace(location.pathname+'?trip='+encodeURIComponent(recent[0].id)); return; }
+  if(!recent.length){ renderHome(); toast('Open or begin a journey first, then share again.',5000); try{ sessionStorage.removeItem('ara_share'); }catch(e){} return; }
+  $('bottombar').classList.add('hidden');
+  $('app').innerHTML='<div class="topbar"><div class="wordmark">'+WORDMARK+'</div></div><h1 class="hero-h" style="font-size:36px">Add to which journey?</h1>'+
+    '<p class="hero-p">'+esc(pendingShare().slice(0,90))+'</p>'+
+    recent.map(function(r){ return '<button class="tripcard" data-id="'+esc(r.id)+'"><span class="code">'+esc(tripCode(r.name))+'</span><span><b>'+esc(r.name)+'</b><small>Add here</small></span></button>'; }).join('')+
+    '<div style="margin-top:14px"><button class="btn soft" id="shCancel">Cancel</button></div>';
+  Array.prototype.forEach.call(document.querySelectorAll('.tripcard'),function(b){ b.onclick=function(){ location.href=location.pathname+'?trip='+encodeURIComponent(b.dataset.id); }; });
+  $('shCancel').onclick=function(){ try{ sessionStorage.removeItem('ara_share'); }catch(e){} renderHome(); };
+}

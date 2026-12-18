@@ -14,4 +14,4 @@ if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostnam
    ========================================================= */
 if(!API_URL||/PASTE_YOUR/.test(API_URL)){
   $('app').innerHTML='<div class="topbar"><div class="wordmark">'+WORDMARK+'</div></div><div class="empty"><b>Almost there</b>Open config.js and paste your Apps Script Web app URL, then reload this page.</div>';
-} else if(S.tripId) loadTrip(); else renderHome();
+} else { var shared=captureShare(); if(S.tripId) loadTrip(); else if(shared||pendingShare()) routeShare(); else renderHome(); }

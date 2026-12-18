@@ -66,7 +66,7 @@ var CURRENCIES = ['SGD','USD','EUR','GBP','AUD','NZD','INR','JPY','THB','MYR','I
   'CHF','CAD','AED','LKR','NPR','BDT','PKR','ZAR','SEK','NOK','DKK','MXN','BRL','TRY','ILS','SAR','QAR','KHR','LAK','MMK'];
 var AV_COLORS = ['#D9C6A5','#C3CFC3','#E3CBBE','#D3CDBF','#C9B89A','#B6C3B8','#E8DCC8','#D2BFB2','#C6CCC6','#DCD3C2'];
 
-var S = { tripId:null, data:null, me:'', tab:'', filter:'all', form:null, ideaF:{city:'all',cat:'all',rainy:false,unsched:false} };
+var S = { tripId:null, data:null, me:'', tab:'', filter:'all', form:null, ideaF:{v:'all'} };
 var $ = function(id){ return document.getElementById(id); };
 var params = new URLSearchParams(location.search);
 S.tripId = params.get('trip');
@@ -109,7 +109,7 @@ function call(action){
       throw e; })
     .then(function(v){ return v; },function(e){ if(/^Unknown action/.test(e.message)) throw new Error(OUTDATED); throw e; });
 }
-var NEED_SERVER=9;
+var NEED_SERVER=10;
 /* tap a message to close it */
 document.addEventListener('click',function(e){ var t=$('toast'); if(t&&e.target===t){ clearTimeout(toastT); t.classList.remove('on','act'); } });
 var OUTDATED='The server is running an old version of Code.gs. In Apps Script click Deploy, Manage deployments, the pencil icon, Version: New version, then Deploy.';
@@ -396,7 +396,7 @@ function render(){
   var head=
     '<div class="topbar"><div class="wordmark">'+WORDMARK+'</div>'+
     '<button class="iconbtn" id="gear" aria-label="Journey settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></div>'+
-    (!money?'<div class="triphead"><span class="code">'+esc(tripCode(t.name))+'</span><span><b>'+esc(t.name)+'</b><small>'+t.members.length+' people</small></span><span class="faces">'+t.members.map(function(m){return av(m);}).join('')+'</span></div>':
+    (S.tab==='ideas'?'':!money?'<div class="triphead"><span class="code">'+esc(tripCode(t.name))+'</span><span><b>'+esc(t.name)+'</b><small>'+t.members.length+' people</small></span><span class="faces">'+t.members.map(function(m){return av(m);}).join('')+'</span></div>':
     '<section class="ticket" aria-label="Journey summary"><div class="main"><div class="code">'+esc(tripCode(t.name))+'</div>'+
       '<div class="name">'+esc(t.name)+'</div><div class="meta">'+cents(spent)+' spent so far</div>'+
       '<div class="faces">'+t.members.map(function(m){return av(m);}).join('')+'</div></div>'+
@@ -411,8 +411,9 @@ function render(){
   if($('lockbar')) $('lockbar').onclick=function(){ askPin().catch(noop); };
   if($('nopin')) $('nopin').onclick=function(){ openSettings(); setTimeout(function(){ var e=$('sPin'); if(e) e.scrollIntoView({block:'center'}); },350); };
   Array.prototype.forEach.call(document.querySelectorAll('.tab'),function(b){ b.setAttribute('aria-current',String(b.dataset.tab===S.tab)); b.onclick=function(){ if(S.offline&&b.dataset.tab!=='plan'){ toast('You\'re offline. Only the itinerary is available.',3000); return; } S.tab=b.dataset.tab; store('splitit_tab_'+S.tripId,S.tab); render(); window.scrollTo(0,0); }; });
-  $('fab').setAttribute('aria-label',S.tab==='ideas'?'Add ideas':S.tab==='plan'?'Add a stay':'Add an expense');
+  $('fab').setAttribute('aria-label',S.tab==='ideas'?'Add sparks':S.tab==='plan'?'Add a stay':'Add an expense');
   if(S.tab==='balances') renderBalances(); else if(S.tab==='ideas') renderIdeas(); else if(S.tab==='plan') renderPlan(); else renderActivity();
+  if(!S.offline) consumeShare();
 }
 
 /* =========================================================

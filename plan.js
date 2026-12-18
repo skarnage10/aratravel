@@ -7,7 +7,7 @@ function renderStays(){
   var stays=S.data.stays||[], ideas=S.data.ideas||[];
   var html='<div class="sechead"><h2>Stays</h2>'+(stays.length?'<span class="muted">'+nightsBetween(stays[0].fromDate,stays[stays.length-1].toDate)+' nights, '+uniqCount(stays)+' cit'+(uniqCount(stays)===1?'y':'ies')+'</span>':'')+'</div>';
   if(!stays.length){
-    html+='<div class="empty" style="padding:28px 16px"><b>Where are you staying?</b>Add each city or base with its dates and hotel. Ideas are then grouped by city, and each day is built around where you sleep.'+
+    html+='<div class="empty" style="padding:28px 16px"><b>Where are you staying?</b>Add each city or base with its dates and hotel. Sparks are then grouped by city, and each day is built around where you sleep.'+
       '<div style="margin-top:18px"><button class="btn mango" id="sFirst">Add the first stay</button></div></div>';
   } else {
     html+=swipeHint()+'<div class="stays">'+stays.map(function(s,k){
@@ -18,7 +18,7 @@ function renderStays(){
         '<span class="mid"><span class="t">'+esc(s.city)+'</span>'+
         '<span class="s">'+esc(fmtDay(s.fromDate))+' to '+esc(fmtDay(s.toDate))+', '+n+' night'+(n===1?'':'s')+'</span>'+
         (s.hotel?'<span class="s">'+ic('stay','inl')+' '+esc(s.hotel)+(s.neighbourhood?', '+esc(s.neighbourhood):'')+'</span>':'<span class="s warn">No hotel added</span>')+
-        '<span class="tags">'+(s._saving?'<span class="tag wait">Saving…</span>':s._finding?'<span class="tag wait">Finding area…</span>':'')+'<span class="tag">'+count+' idea'+(count===1?'':'s')+'</span></span></span></button></div>';
+        '<span class="tags">'+(s._saving?'<span class="tag wait">Saving…</span>':s._finding?'<span class="tag wait">Finding area…</span>':'')+'<span class="tag">'+count+' spark'+(count===1?'':'s')+'</span></span></span></button></div>';
     }).join('')+'</div>'+
     '<button class="additem" id="sAdd" style="margin-top:10px">+ Add another stay</button>';
   }
@@ -246,16 +246,16 @@ function renderDays(){
   // consecutive days in the same city form one block
   var blocks=[]; days.forEach(function(d){ var b=blocks[blocks.length-1]; if(b&&sameCityC(b.city,d.city)) b.days.push(d); else blocks.push({city:d.city,days:[d]}); });
   var mv=minVotes(), n=0;
-  var html=planSwitch()+'<div class="chips"><button class="chip" id="incl" aria-pressed="'+(mv===0)+'">Include ideas with no votes</button></div>';
+  var html=planSwitch()+'<div class="chips"><button class="chip" id="incl" aria-pressed="'+(mv===0)+'">Include sparks with no stars</button></div>';
   blocks.forEach(function(b,bi){
     var waiting=(S.data.ideas||[]).filter(function(i){ return sameCityC(i.city,b.city)&&!i.dayDate&&i.voters.length>=mv; }).length;
     var planned=b.days.some(function(d){ return dayStops(d.date).length; });
     html+='<div class="cityhead"><div><h2>'+esc(b.city)+'</h2><span class="muted">'+esc(fmtDay(b.days[0].date))+' to '+esc(fmtDay(b.days[b.days.length-1].date))+
-      (waiting?', '+waiting+' idea'+(waiting===1?'':'s')+' not planned yet':'')+'</span></div>'+
+      (waiting?', '+waiting+' spark'+(waiting===1?'':'s')+' not planned yet':'')+'</span></div>'+
       '<button class="btn sm '+(planned?'soft':'mango')+'" data-build="'+bi+'">'+(planned?'Rebuild':'Build days')+'</button></div>';
     var notPlanned=(S.data.ideas||[]).filter(function(i){ return sameCityC(i.city,b.city)&&!i.dayDate&&i.voters.length>=mv; });
-    if(planned&&notPlanned.length) html+='<details class="notplanned"><summary>'+notPlanned.length+' voted idea'+(notPlanned.length===1?'':'s')+' not planned (days are full)</summary>'+
-      notPlanned.map(function(i){ return '<button class="addrow" data-np="'+esc(i.ideaId)+'"><span class="mid"><span class="t">'+esc(i.name)+'</span><span class="s">'+i.voters.length+' vote'+(i.voters.length===1?'':'s')+'. Tap to put it on a day</span></span><span class="plus">+</span></button>'; }).join('')+'</details>';
+    if(planned&&notPlanned.length) html+='<details class="notplanned"><summary>'+notPlanned.length+' starred spark'+(notPlanned.length===1?'':'s')+' not planned (days are full)</summary>'+
+      notPlanned.map(function(i){ return '<button class="addrow" data-np="'+esc(i.ideaId)+'"><span class="mid"><span class="t">'+esc(i.name)+'</span><span class="s">'+i.voters.length+' star'+(i.voters.length===1?'':'s')+'. Tap to put it on a day</span></span><span class="plus">+</span></button>'; }).join('')+'</details>';
     b.days.forEach(function(d){
       n++;
       var stops=dayStops(d.date), st=d.stay;
@@ -295,15 +295,15 @@ function buildCity(city){
   var cand=ideas.filter(function(i){ return i.voters.length>=minVotes(); });
   if(!cand.length){
     openSheet('<div class="head"><h3>Nothing to plan yet</h3><button class="close" aria-label="Close" data-close>✕</button></div>'+
-      '<p style="margin-top:0">There are no '+(minVotes()?'voted ':'')+'ideas for '+esc(city)+' yet. Add ideas and vote for them in Curate'+(minVotes()?', or switch on "Include ideas with no votes"':'')+'.</p>'+
-      '<button class="btn" id="goIdeas">Go to Ideas</button>');
-    $('goIdeas').onclick=function(){ closeSheet(); setIdeaFilter('city',city); S.tab='ideas'; render(); };
+      '<p style="margin-top:0">There are no '+(minVotes()?'starred ':'')+'sparks for '+esc(city)+' yet. Add sparks and star them in Curate'+(minVotes()?', or switch on "Include sparks with no stars"':'')+'.</p>'+
+      '<button class="btn" id="goIdeas">Go to Curate</button>');
+    $('goIdeas').onclick=function(){ closeSheet(); setIdeaFilter('all'); S.scrollCity=city; S.tab='ideas'; render(); };
     return;
   }
   var snapshot=ideas.map(function(i){ return {ideaId:i.ideaId,dayDate:i.dayDate||'',time:i.time||'',order:i.order||0,pinned:!!i.pinned}; });
   var token=Math.random(); S.busyToken=token;
   openSheet('<div class="thinking"><div class="dots"><i></i><i></i><i></i></div><h3 style="margin:0 0 6px">Planning your '+esc(city)+' days…</h3>'+
-    '<p class="muted">Grouping '+cand.length+' idea'+(cand.length===1?'':'s')+' by neighbourhood and time of day. Locked days and kept stops stay as they are.</p>'+
+    '<p class="muted">Grouping '+cand.length+' spark'+(cand.length===1?'':'s')+' by neighbourhood and time of day. Locked days and kept stops stay as they are.</p>'+
     '<div style="margin-top:18px"><button class="btn soft" data-close>Cancel</button></div></div>');
   write(function(p){ return call('buildDays',S.tripId,city,{includeUnvoted:minVotes()===0},p); }).then(function(r){
     if(S.busyToken!==token) return;
@@ -379,7 +379,7 @@ function openStop(id){
     (i.city&&days.length&&!days.some(function(d){ return sameCityC(d.city,i.city); })?'<p class="muted">There\'s no stay in '+esc(i.city)+' yet, but you can still put it on any day.</p>':'')+
     '<div class="field"><button class="opt notile" id="stPin" aria-pressed="'+(!!i.pinned||!i.dayDate)+'">'+ic('keep','inl')+' Keep here when rebuilding</button></div>'+
     '<div class="stack" style="margin-top:14px"><a class="btn soft" target="_blank" rel="noopener noreferrer" href="'+esc(mapsUrl(i.name,i.neighbourhood,i.city))+'">Open in Google Maps</a>'+
-    '<button class="btn soft" id="stLog">Log expense</button><button class="btn soft" id="stIdea">Notes, votes and details</button>'+(i.dayDate?'<button class="btn danger" id="stOff">Take off the plan</button>':'')+'</div>'+
+    '<button class="btn soft" id="stLog">Log expense</button><button class="btn soft" id="stIdea">Notes, stars and details</button>'+(i.dayDate?'<button class="btn danger" id="stOff">Take off the plan</button>':'')+'</div>'+
     '<div class="actions"><button class="btn soft" data-close>Cancel</button><button class="btn mango" id="stSave">Save</button></div>');
   var pinned=!!i.pinned||!i.dayDate;
   $('stPin').onclick=function(){ pinned=!pinned; this.setAttribute('aria-pressed',String(pinned)); };
@@ -387,7 +387,7 @@ function openStop(id){
   $('stIdea').onclick=function(){ openIdea(id); };
   $('stLog').onclick=function(){ logFromStop(id); };
   if($('stOff')) $('stOff').onclick=function(){ closeSheet(); var from=i.dayDate;
-    saveSchedule([{ideaId:id,dayDate:'',time:'',order:0,pinned:false}].concat(renumber(from).filter(function(x){ return x.ideaId!==id; })),'Back in Ideas, not planned'); };
+    saveSchedule([{ideaId:id,dayDate:'',time:'',order:0,pinned:false}].concat(renumber(from).filter(function(x){ return x.ideaId!==id; })),'Back in Curate, not planned'); };
   $('stSave').onclick=function(){
     var day=$('stDay').value, time=$('stTime').value||(day?suggestTime(day,i):'');
     closeSheet();
@@ -406,10 +406,10 @@ function openAddStop(date){
   var ideas=(S.data.ideas||[]).filter(function(i){ return !i.dayDate; }).sort(function(a,b){ return b.voters.length-a.voters.length; });
   var here=ideas.filter(function(i){ return sameCityC(i.city,d.city); }), other=ideas.filter(function(i){ return !sameCityC(i.city,d.city); });
   function row(i){ var c=IDEA_CATS[i.category]||IDEA_CATS.other;
-    return '<button class="addrow" data-id="'+esc(i.ideaId)+'"><span class="tile sm" style="background:'+c.c+'">'+c.e+'</span><span class="mid"><span class="t">'+esc(i.name)+'</span><span class="s">'+esc([i.neighbourhood,i.city].filter(Boolean).join(', '))+', '+i.voters.length+' vote'+(i.voters.length===1?'':'s')+'</span></span><span class="plus">+</span></button>'; }
+    return '<button class="addrow" data-id="'+esc(i.ideaId)+'"><span class="tile sm" style="background:'+c.c+'">'+c.e+'</span><span class="mid"><span class="t">'+esc(i.name)+'</span><span class="s">'+esc([i.neighbourhood,i.city].filter(Boolean).join(', '))+', '+i.voters.length+' star'+(i.voters.length===1?'':'s')+'</span></span><span class="plus">+</span></button>'; }
   openSheet('<div class="head"><h3>Add to '+esc(fmtDay(date,{weekday:'short',day:'numeric',month:'short'}))+'</h3><button class="close" aria-label="Close" data-close>✕</button></div>'+
-    (here.length?'<div class="lab" style="margin:0 2px 6px">Not yet planned in '+esc(d.city)+'</div>'+here.map(row).join(''):'<p class="muted" style="margin-top:0">Every '+esc(d.city)+' idea is already planned.</p>')+
-    (other.length?'<details><summary>Ideas from other cities ('+other.length+')</summary>'+other.map(row).join('')+'</details>':'')+
+    (here.length?'<div class="lab" style="margin:0 2px 6px">Not yet planned in '+esc(d.city)+'</div>'+here.map(row).join(''):'<p class="muted" style="margin-top:0">Every '+esc(d.city)+' spark is already planned.</p>')+
+    (other.length?'<details><summary>Sparks from other cities ('+other.length+')</summary>'+other.map(row).join('')+'</details>':'')+
     '<button class="btn soft" id="asNew" style="margin-top:14px">Add a new place</button>');
   Array.prototype.forEach.call(document.querySelectorAll('.addrow'),function(b){ b.onclick=function(){
     var i=(S.data.ideas||[]).filter(function(x){ return x.ideaId===b.dataset.id; })[0];
