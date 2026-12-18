@@ -1,4 +1,4 @@
-/* Split-It: start-up */
+/* Ara: start-up */
 /* Buttons marked data-close / data-home (no inline handlers, so the security policy can block injected code) */
 document.addEventListener('click',function(e){
   var t=e.target.closest&&e.target.closest('[data-close],[data-home]'); if(!t) return;
@@ -11,5 +11,5 @@ try{ Object.keys(localStorage).forEach(function(k){ if(k.indexOf('splitit_cache_
    START
    ========================================================= */
 if(!API_URL||/PASTE_YOUR/.test(API_URL)){
-  $('app').innerHTML='<div class="topbar"><div class="wordmark">Split<span>-It</span></div></div><div class="empty"><b>Almost there</b>Open config.js and paste your Apps Script Web app URL, then reload this page.</div>';
+  $('app').innerHTML='<div class="topbar"><div class="wordmark">'+WORDMARK+'</div></div><div class="empty"><b>Almost there</b>Open config.js and paste your Apps Script Web app URL, then reload this page.</div>';
 } else if(S.tripId) loadTrip(); else renderHome();

@@ -1,7 +1,7 @@
-/* Split-It: Expenses and Balances */
+/* Ara: Expenses and Balances */
 function renderActivity(){
   var d=S.data, xs=d.expenses;
-  if(!xs.length){ $('body').innerHTML='<div class="empty"><b>No expenses yet</b>Tap the yellow + to add the first one. A receipt photo is quickest.</div>'; return; }
+  if(!xs.length){ $('body').innerHTML='<div class="empty"><b>No expenses yet</b>Tap + to add the first one. A receipt photo is quickest.</div>'; return; }
   var present={}; xs.forEach(function(x){ present[x.category]=1; });
   var chips='<div class="chips" role="toolbar" aria-label="Filter by category"><button class="chip" data-f="all" aria-pressed="'+(S.filter==='all')+'">All</button>'+
     Object.keys(CATS).filter(function(k){return present[k];}).map(function(k){ return '<button class="chip" data-f="'+k+'" aria-pressed="'+(S.filter===k)+'">'+CATS[k].e+' '+CATS[k].l+'</button>'; }).join('')+'</div>';
@@ -80,7 +80,7 @@ function renderBalances(){
   d.expenses.forEach(function(x){ if(x.type!=='payment'){ cats[x.category]=(cats[x.category]||0)+x.baseCents; total+=x.baseCents; } });
   var ck=Object.keys(cats).sort(function(a,b){return cats[b]-cats[a];});
   var where=ck.length?'<h2>Where the money went</h2><div class="rows">'+ck.map(function(k){ var c=CATS[k]||CATS.other;
-    return '<div class="cat"><span>'+c.e+'</span><span class="lbl">'+c.l+'</span><span class="v">'+cents(cats[k])+'</span><div class="meter"><i style="width:'+(cats[k]/total*100).toFixed(1)+'%"></i></div></div>'; }).join('')+'</div>':'';
+    return '<div class="cat"><span class="cico">'+c.e+'</span><span class="lbl">'+c.l+'</span><span class="v">'+cents(cats[k])+'</span><div class="meter"><i style="width:'+(cats[k]/total*100).toFixed(1)+'%"></i></div></div>'; }).join('')+'</div>':'';
   $('body').innerHTML='<h2 style="margin-top:4px">Settle up in '+d.settlements.length+' payment'+(d.settlements.length===1?'':'s')+'</h2>'+pays+
     (d.settlements.length?'<p class="muted" style="margin:8px 4px 0">Tap an amount to copy it for your banking app.</p>':'')+'<h2>Balances</h2>'+bal+where;
   Array.prototype.forEach.call(document.querySelectorAll('.copyamt'),function(b){ b.onclick=function(){ var v=plainAmount(+b.dataset.c); copyText(v,'Copied '+v); }; });
@@ -100,10 +100,10 @@ $('fab').onclick=function(){ ensureUnlocked().then(S.tab==='ideas'?openAddIdea:S
 function openAdd(){
   openSheet('<div class="head"><h3>Add an expense</h3><button class="close" aria-label="Close" data-close>✕</button></div>'+
     '<div class="ways">'+
-      '<button class="way primary" id="wScan"><span class="e">📷</span><span><b>Scan a receipt</b><small>Photo of the bill</small></span></button>'+
-      '<button class="way" id="wSay"><span class="e">🎙️</span><span><b>Say it</b><small>“Taxi 450 baht, I paid”</small></span></button>'+
-      '<button class="way" id="wType"><span class="e">💬</span><span><b>Type it</b><small>One line, any language</small></span></button>'+
-      '<button class="way" id="wManual"><span class="e">✍️</span><span><b>Enter it myself</b><small>Fill in the form</small></span></button>'+
+      '<button class="way primary" id="wScan"><span class="e">'+ic('camera')+'</span><span><b>Scan a receipt</b><small>Photo of the bill</small></span></button>'+
+      '<button class="way" id="wSay"><span class="e">'+ic('mic')+'</span><span><b>Say it</b><small>“Taxi 450 baht, I paid”</small></span></button>'+
+      '<button class="way" id="wType"><span class="e">'+ic('chat')+'</span><span><b>Type it</b><small>One line, any language</small></span></button>'+
+      '<button class="way" id="wManual"><span class="e">'+ic('pen')+'</span><span><b>Enter it myself</b><small>Fill in the form</small></span></button>'+
     '</div><p class="muted" style="text-align:center;margin:14px 0 2px"><button style="color:var(--ink);font-weight:600;text-decoration:underline" id="wGal">Choose a receipt from photos</button></p>');
   $('wScan').onclick=function(){ $('camInput').click(); };
   $('wGal').onclick=function(){ $('galInput').click(); };
@@ -144,7 +144,7 @@ var REC=null;
 var REC_DONE=null; /* who gets the finished recording: expenses (default) or ideas */
 function openRecorder(onWav,hintText){ REC_DONE=onWav||null;
   openSheet('<div class="head"><h3>Say it</h3><button class="close" aria-label="Close" data-close>✕</button></div>'+
-    '<div class="rec"><button class="mic" id="micBtn" aria-label="Stop recording"><svg viewBox="0 0 24 24" fill="none" stroke="#1B2140" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>'+
+    '<div class="rec"><button class="mic" id="micBtn" aria-label="Stop recording"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>'+
     '<div class="timer" id="recT">0:00</div><p class="hint" id="recH">Starting the microphone…</p>'+
     '<div class="two"><button class="btn soft" data-close>Cancel</button><button class="btn" id="recDone" disabled>Done</button></div></div>');
   if(!navigator.mediaDevices||!window.MediaRecorder){ return recFail('This browser can\'t record audio. Use “Type it” instead.'); }

@@ -3,18 +3,18 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Split-It</title>
-<meta name="theme-color" content="#1B2140">
+<title>Ara</title>
+<meta name="theme-color" content="#F7F5F0">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Split-It">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Ara">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Inter:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' blob:; connect-src https://script.google.com https://script.googleusercontent.com; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <script src="config.js"></script>
@@ -374,6 +374,119 @@ a.btn{text-decoration:none}
 .notplanned{margin:-2px 0 12px;background:#FFF8E6;border-radius:12px;padding:10px 12px}
 .notplanned summary{color:var(--mango-deep)}
 select.input{appearance:auto}
+
+/* =========================================================
+   ARA brand layer (v10). Palette: Warm Alabaster, Pure Linen,
+   Deep Espresso, Warm Slate, Terracotta Clay, Deep Cypress,
+   Brushed Champagne, Travertine Stone.
+   ========================================================= */
+:root{
+  --ink:#1B1A18; --ink-2:#2B2926; --paper:#F7F5F0; --card:#FFFFFF; --line:#E5E0D5;
+  --muted:#6E6A63; --mango:#2E3D34; --mango-deep:#A8533B; --pos:#2E3D34; --neg:#A8533B;
+  --champagne:#B89B72; --stone:#E5E0D5; --tint:#EFEAE0; --clay-tint:#F4E6DF;
+  --r-lg:16px; --r-md:12px; --r-sm:8px;
+  --display:'Cormorant Garamond', Georgia, 'Times New Roman', serif;
+  --body:'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --num:'Inter', 'Plus Jakarta Sans', system-ui, sans-serif;
+}
+html,body{font:15px/1.5 var(--body);-webkit-font-smoothing:antialiased}
+:focus-visible{outline:2px solid var(--mango);outline-offset:2px}
+
+/* wordmark + icons */
+.wordmark{color:var(--ink);line-height:0}
+.wm{height:19px;width:auto;display:block}
+.ic{width:22px;height:22px;display:block}
+.ic.inl{width:1em;height:1em;display:inline-block;vertical-align:-.14em}
+.tile{background:var(--tint)!important;color:var(--mango);border-radius:10px}
+.tile .ic{width:21px;height:21px}
+.tile.sm{border-radius:9px}.tile.sm .ic{width:17px;height:17px}
+.chip .ic,.opt .em .ic{width:16px;height:16px;display:inline-block;vertical-align:-3px}
+.opt .em{background:var(--tint)!important;color:var(--mango)}
+.opt[aria-pressed=true] .em{background:rgba(255,255,255,.14)!important;color:#fff}
+.cat .cico{color:var(--mango)}.cat .cico .ic{width:19px;height:19px}
+.way .e{color:var(--mango)}.way .e .ic{width:28px;height:28px}
+.way.primary .e{color:var(--champagne)}
+.lockbar .ic,.gate .lock .ic{width:18px;height:18px}
+.gate .lock{background:var(--ink);color:var(--paper);border-radius:16px}.gate .lock .ic{width:26px;height:26px}
+
+/* type: serif for titles, Jakarta for UI, Inter tabular for money */
+h2{font:600 25px/1.15 var(--display);letter-spacing:-.02em;margin:26px 4px 10px}
+.sheet h3,.sheet .head h3{font:600 27px/1.15 var(--display);letter-spacing:-.02em}
+.hero-h{font:500 50px/1 var(--display);letter-spacing:-.02em;margin:30px 0 12px}
+.hero-p{font-size:15px;max-width:30ch}
+.empty b{font:600 25px/1.2 var(--display);letter-spacing:-.02em}
+.gate h1{font:600 34px/1.1 var(--display);letter-spacing:-.02em}
+.pinbox h3{font:600 26px/1.2 var(--display);letter-spacing:-.02em}
+.way b,.dayh b,.menuhead b,.soon b{font:600 15px/1.3 var(--body);letter-spacing:0}
+.menuhead b{font:600 24px/1.15 var(--display);letter-spacing:-.02em}
+.row .amt,.bal .who span:last-child,.pay .mid b,.cat .v,.splitrow .share,.pp b,.vote b,.ticket .stub .big,.timer,.stime{font-family:var(--num);font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.row .amt{font-weight:600;font-size:15px}
+.pay .mid b{font-weight:600;font-size:15px}
+.stime{font-weight:500;font-size:13px;color:var(--ink)}
+.amountbox input{font:500 38px/1.1 var(--num);font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.pininput{font:500 30px var(--num);letter-spacing:.4em}
+.dayh b{font-size:15px}
+.addrow .plus{font:500 22px var(--body);color:var(--mango)}
+.row .t,.idea .t,.stop .t,.stay .t{font-weight:600}
+
+/* journey header (the one bold element): espresso card, champagne code */
+.ticket{background:var(--ink);border-radius:var(--r-lg)}
+.ticket .code{font:500 46px/.95 var(--display);letter-spacing:.02em;color:var(--champagne)}
+.ticket .faces .av,.triphead .faces .av{border-color:var(--ink)}
+.ticket .stub{border-left:1px dashed rgba(247,245,240,.22)}
+.ticket .stub .big{font-weight:600;font-size:21px}
+.ticket .stub .big.pos{color:#C9D6C6}.ticket .stub .big.neg{color:#E6B5A4}
+.triphead{background:var(--ink);border-radius:var(--r-lg)}
+.triphead .code{font:500 24px/1 var(--display);letter-spacing:.02em;color:var(--champagne)}
+.tripcard .code{background:var(--ink);color:var(--champagne);font:500 19px var(--display);letter-spacing:.02em;border-radius:12px}
+.stay .when{background:var(--ink);border-radius:10px}
+.stay .when b{font:500 22px/1 var(--display);color:var(--champagne)}
+.av{font:600 12px/1 var(--body);color:var(--ink)}
+
+/* surfaces */
+.rows,.idea,.stay,.dayc,.tripcard,.panel{border-color:var(--line)}
+.dayc.locked{background:#F2EFE8}
+.chip{font-weight:500}
+.chip[aria-pressed=true],.opt[aria-pressed=true],.tag.on,.lockb[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--paper)}
+.seg{background:var(--tint)}
+.seg button[aria-pressed=true]{box-shadow:0 1px 2px rgba(27,26,24,.1)}
+.tag{background:var(--tint)}
+.tag.wait{background:var(--clay-tint);color:var(--mango-deep)}
+.lockbar{background:var(--tint)}
+.warnbar{background:var(--clay-tint)}
+.item.need{border-color:var(--mango-deep);background:#FBF6F2}
+.notplanned{background:var(--tint)}
+.notplanned summary{color:var(--mango-deep)}
+.vote[aria-pressed=true]{background:var(--clay-tint)}
+.vote .heart{color:var(--muted)}.vote .heart .ic{width:20px;height:20px}
+.vote[aria-pressed=true] .heart{color:var(--neg)}.vote[aria-pressed=true] .heart .ic{fill:var(--neg)}
+.tog{border-color:#CFC8BA}.additem,.soon{border-color:#CFC8BA}
+.err{background:var(--clay-tint);color:#7A3523}
+.skeleton{background:linear-gradient(90deg,var(--line),#F1EDE5,var(--line));background-size:200% 100%}
+.bar::after{background:var(--line)}
+.cat .meter i{background:var(--mango)}
+
+/* buttons */
+.btn{border-radius:12px;font-weight:600;letter-spacing:.01em;background:var(--ink);color:var(--paper)}
+.btn.mango{background:var(--mango);color:var(--paper)}
+.btn.soft{background:var(--tint);color:var(--ink)}
+.btn.danger{background:var(--clay-tint);color:var(--mango-deep)}
+.cityhead .btn.soft{background:transparent;border:1px solid var(--ink)}
+.toast{background:var(--ink);color:var(--paper);border-radius:12px}
+.toast .undo{background:var(--champagne);color:var(--ink);font-weight:600}
+.mic{background:var(--mango);color:var(--paper)}
+.mic.live::before{border-color:var(--mango)}
+.dots i{background:var(--mango)}
+
+/* bottom bar */
+.bottombar .inner{border-radius:18px;box-shadow:0 8px 28px rgba(27,26,24,.08)}
+.tab{font-size:11px;font-weight:600;letter-spacing:.01em}
+.tab svg{width:22px;height:22px}
+.fab{background:var(--mango);border-color:var(--paper);box-shadow:0 6px 18px rgba(46,61,52,.28)}
+.scrim{background:rgba(27,26,24,.42)}
+.pinmodal{background:rgba(27,26,24,.5)}
+.sw-bg{font-weight:600}
+
 </style>
 </head>
 <body>
@@ -381,16 +494,11 @@ select.input{appearance:auto}
 
 <nav class="bottombar hidden" id="bottombar" aria-label="Main">
   <div class="inner">
-    <button class="tab" data-tab="ideas">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 5.6-7 10-7 10z"/></svg>Ideas</button>
-    <button class="tab" data-tab="plan">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>Plan</button>
-    <button class="fab" id="fab" aria-label="Add">
-      <svg viewBox="0 0 24 24" fill="none" stroke="#1B2140" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
-    <button class="tab" data-tab="activity">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Expenses</button>
-    <button class="tab" data-tab="balances">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M5 7h14M7 7l-3 7a3 3 0 0 0 6 0L7 7zM17 7l-3 7a3 3 0 0 0 6 0l-3-7z"/></svg>Balances</button>
+    <button class="tab" data-tab="ideas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M12 3c.6 5.2 2.8 8.4 9 9-6.2.6-8.4 3.8-9 9-.6-5.2-2.8-8.4-9-9 6.2-.6 8.4-3.8 9-9z"/></svg>Curate</button>
+    <button class="tab" data-tab="plan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="15" rx="1.5"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>Itinerary</button>
+    <button class="fab" id="fab" aria-label="Add"><svg viewBox="0 0 24 24" fill="none" stroke="#F7F5F0" stroke-width="1.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
+    <button class="tab" data-tab="activity"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Expenses</button>
+    <button class="tab" data-tab="balances"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3.5h11.5a1 1 0 0 1 1 1v15a1 1 0 0 1-1 1H6zM6 3.5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2M9.5 8h6M9.5 12h6M9.5 16h3.5"/></svg>Ledger</button>
   </div>
 </nav>
 

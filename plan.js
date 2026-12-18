@@ -1,4 +1,4 @@
-/* Split-It: Plan — where you're staying in each city (the day-by-day builder arrives in the next version) */
+/* Ara: Plan — where you're staying in each city (the day-by-day builder arrives in the next version) */
 function fmtDay(d,opts){ return new Date(d+'T12:00:00').toLocaleDateString(undefined,opts||{day:'numeric',month:'short'}); }
 function nightsBetween(a,b){ return Math.round((new Date(b+'T12:00:00')-new Date(a+'T12:00:00'))/864e5); }
 function addDays(d,n){ var x=new Date(d+'T12:00:00'); x.setDate(x.getDate()+n); return x.toISOString().slice(0,10); }
@@ -17,7 +17,7 @@ function renderStays(){
         '<button class="stay sw-fg'+(s._saving?' saving':'')+'" data-k="'+k+'"><span class="when"><b>'+esc(fmtDay(s.fromDate,{day:'numeric'}))+'</b><small>'+esc(fmtDay(s.fromDate,{month:'short'}))+'</small></span>'+
         '<span class="mid"><span class="t">'+esc(s.city)+'</span>'+
         '<span class="s">'+esc(fmtDay(s.fromDate))+' to '+esc(fmtDay(s.toDate))+', '+n+' night'+(n===1?'':'s')+'</span>'+
-        (s.hotel?'<span class="s">🏨 '+esc(s.hotel)+(s.neighbourhood?', '+esc(s.neighbourhood):'')+'</span>':'<span class="s warn">No hotel added</span>')+
+        (s.hotel?'<span class="s">'+ic('stay','inl')+' '+esc(s.hotel)+(s.neighbourhood?', '+esc(s.neighbourhood):'')+'</span>':'<span class="s warn">No hotel added</span>')+
         '<span class="tags">'+(s._saving?'<span class="tag wait">Saving…</span>':s._finding?'<span class="tag wait">Finding area…</span>':'')+'<span class="tag">'+count+' idea'+(count===1?'':'s')+'</span></span></span></button></div>';
     }).join('')+'</div>'+
     '<button class="additem" id="sAdd" style="margin-top:10px">+ Add another stay</button>';
@@ -31,7 +31,7 @@ function renderStays(){
     var s=stays.filter(function(x){ return x.stayId===el.dataset.id; })[0]; if(!s||s._saving) return;
     bindSwipe(el,{ tap:false, del:function(){ ensureUnlocked().then(function(){ removeStay(s.stayId); }).catch(function(){ renderPlan(); }); },
       edit:function(){ ensureUnlocked().then(function(){ openStayForm(s); }).catch(noop); },
-      menu:function(){ openItemMenu({ tile:'<span class="tile" style="background:#E8E1FF">🏨</span>', title:s.city, sub:fmtDay(s.fromDate)+' to '+fmtDay(s.toDate)+(s.hotel?', '+s.hotel:''),
+      menu:function(){ openItemMenu({ tile:'<span class="tile">'+ic('stay')+'</span>', title:s.city, sub:fmtDay(s.fromDate)+' to '+fmtDay(s.toDate)+(s.hotel?', '+s.hotel:''),
         edit:function(){ ensureUnlocked().then(function(){ openStayForm(s); }).catch(noop); },
         del:function(){ ensureUnlocked().then(function(){ removeStay(s.stayId); }).catch(noop); } }); } });
   });
@@ -192,18 +192,18 @@ function renderDays(){
       var stops=dayStops(d.date), st=d.stay;
       var label=d.kind==='arrive'?'Arrive':d.kind==='leave'?'Leave':'Day '+n;
       html+='<div class="dayc'+(d.locked?' locked':'')+'" data-date="'+d.date+'"><div class="dayh"><span><b>'+esc(fmtDay(d.date,{weekday:'short',day:'numeric',month:'short'}))+'</b><small>'+label+(d.gap?', no stay booked':'')+'</small></span>'+
-        '<button class="lockb" data-lock="'+d.date+'" aria-pressed="'+d.locked+'" aria-label="'+(d.locked?'Unlock':'Lock')+' this day">'+(d.locked?'🔒 Locked':'🔓')+'</button></div>'+
+        '<button class="lockb" data-lock="'+d.date+'" aria-pressed="'+d.locked+'" aria-label="'+(d.locked?'Unlock':'Lock')+' this day">'+(d.locked?ic('lock','inl')+' Locked':ic('unlock','inl'))+'</button></div>'+
         (stops.length?'<div class="stops">'+withMeals(stops,d).map(function(i,k){
           if(i._meal) return '<div class="meal"><span class="stime">'+esc(niceTime(i.time))+'</span><span>'+i._meal+'</span></div>';
           k=stops.indexOf(i);
           var c=IDEA_CATS[i.category]||IDEA_CATS.other;
           return '<div class="stop" data-id="'+esc(i.ideaId)+'"><button class="sbody"><span class="stime">'+esc(niceTime(i.time))+'</span>'+
-            '<span class="tile sm" style="background:'+c.c+'">'+c.e+'</span><span class="mid"><span class="t">'+esc(i.name)+(i.pinned?' <span class="pin" title="Kept here when rebuilding">📌</span>':'')+'</span>'+
+            '<span class="tile sm" style="background:'+c.c+'">'+c.e+'</span><span class="mid"><span class="t">'+esc(i.name)+(i.pinned?' <span class="pin" title="Kept here when rebuilding">'+ic('keep','inl')+'</span>':'')+'</span>'+
             '<span class="s">'+esc(i.neighbourhood||'')+'</span></span></button>'+
             (d.locked?'':'<span class="updown"><button class="ud" data-ud="-1" aria-label="Move up"'+(k===0?' disabled':'')+'>↑</button><button class="ud" data-ud="1" aria-label="Move down"'+(k===stops.length-1?' disabled':'')+'>↓</button></span>')+'</div>';
         }).join('')+'</div>':'<p class="muted" style="margin:4px 2px 8px">Nothing planned yet.</p>')+
         (d.locked?'':'<button class="addstop" data-add="'+d.date+'">+ Add a stop</button>')+
-        (st.hotel?'<a class="hotelline" target="_blank" rel="noopener noreferrer" href="'+esc(mapsUrl(st.hotel,st.address||st.neighbourhood,st.city))+'">🏨 '+esc(st.hotel)+(st.neighbourhood?', '+esc(st.neighbourhood):'')+' <span>Maps ↗</span></a>':'')+
+        (st.hotel?'<a class="hotelline" target="_blank" rel="noopener noreferrer" href="'+esc(mapsUrl(st.hotel,st.address||st.neighbourhood,st.city))+'">'+ic('stay','inl')+' '+esc(st.hotel)+(st.neighbourhood?', '+esc(st.neighbourhood):'')+' <span>Maps ↗</span></a>':'')+
         '</div>';
     });
   });
@@ -234,7 +234,7 @@ function buildCity(city){
   var snapshot=ideas.map(function(i){ return {ideaId:i.ideaId,dayDate:i.dayDate||'',time:i.time||'',order:i.order||0,pinned:!!i.pinned}; });
   var token=Math.random(); S.busyToken=token;
   openSheet('<div class="thinking"><div class="dots"><i></i><i></i><i></i></div><h3 style="margin:0 0 6px">Planning your '+esc(city)+' days…</h3>'+
-    '<p class="muted">Grouping '+cand.length+' idea'+(cand.length===1?'':'s')+' by neighbourhood and time of day. Locked days and 📌 stops stay as they are.</p>'+
+    '<p class="muted">Grouping '+cand.length+' idea'+(cand.length===1?'':'s')+' by neighbourhood and time of day. Locked days and kept stops stay as they are.</p>'+
     '<div style="margin-top:18px"><button class="btn soft" data-close>Cancel</button></div></div>');
   write(function(p){ return call('buildDays',S.tripId,city,{includeUnvoted:minVotes()===0},p); }).then(function(r){
     if(S.busyToken!==token) return;
@@ -308,7 +308,7 @@ function openStop(id){
     '<div class="two"><div class="field" style="margin-top:0"><label for="stDay">Day</label><select class="input" id="stDay">'+opts+'</select></div>'+
     '<div class="field" style="margin-top:0"><label for="stTime">Time</label><input class="input" id="stTime" type="time" value="'+esc(i.time||'')+'"></div></div>'+
     (i.city&&days.length&&!days.some(function(d){ return sameCityC(d.city,i.city); })?'<p class="muted">There\'s no stay in '+esc(i.city)+' yet, but you can still put it on any day.</p>':'')+
-    '<div class="field"><button class="opt notile" id="stPin" aria-pressed="'+(!!i.pinned||!i.dayDate)+'">📌 Keep here when rebuilding</button></div>'+
+    '<div class="field"><button class="opt notile" id="stPin" aria-pressed="'+(!!i.pinned||!i.dayDate)+'">'+ic('keep','inl')+' Keep here when rebuilding</button></div>'+
     '<div class="stack" style="margin-top:14px"><a class="btn soft" target="_blank" rel="noopener noreferrer" href="'+esc(mapsUrl(i.name,i.neighbourhood,i.city))+'">Open in Google Maps</a>'+
     '<button class="btn soft" id="stIdea">Notes, votes and details</button>'+(i.dayDate?'<button class="btn danger" id="stOff">Take off the plan</button>':'')+'</div>'+
     '<div class="actions"><button class="btn soft" data-close>Cancel</button><button class="btn mango" id="stSave">Save</button></div>');

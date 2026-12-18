@@ -1,13 +1,55 @@
-/* Split-It: shared basics (server calls, PIN, pop-ups, home, trip shell, settings) */
+/* Ara: shared basics (server calls, PIN, pop-ups, home, trip shell, settings) */
 /* =========================================================
-   Split-It front end. Talks to the Apps Script API in config.js
+   Ara front end. Talks to the Apps Script API in config.js
    ========================================================= */
 var API_URL = window.SPLITIT_API || '';
+/* ---------- Ara line icons (24px grid, 1.5 stroke) ---------- */
+var ICONS = {
+  food:'<path d="M7 3v7a2 2 0 0 1-2 2V3M9 3v7a2 2 0 0 0 2 2V3M7 12v9M17 21V3c-2 1-3 4-3 8h3"/>',
+  drinks:'<path d="M5 4h14l-7 8zM12 12v8M8 20h8M7.5 7h9"/>',
+  groceries:'<path d="M4 9h16l-1.6 10.2a1 1 0 0 1-1 .8H6.6a1 1 0 0 1-1-.8zM8.5 9 11 4M15.5 9 13 4M9 13v3M15 13v3M12 13v3"/>',
+  transport:'<path d="M5 16v-4.5L7 6.5h10l2 5V16M5 16h14v2.5M5 16v2.5M3.5 11.5h17"/><circle cx="8" cy="13.6" r=".9"/><circle cx="16" cy="13.6" r=".9"/>',
+  flights:'<path d="M21 3 3 10.4l7 2.6 2.6 7zM10 13l11-10"/>',
+  stay:'<path d="M3 19V6M3 15h18v4M21 15v-2.5a3 3 0 0 0-3-3h-7V15"/><circle cx="7" cy="11.5" r="1.8"/>',
+  activities:'<path d="M4 7h16v3a2 2 0 0 0 0 4v3H4v-3a2 2 0 0 0 0-4zM14.5 7v1.5M14.5 11v2M14.5 15.5V17"/>',
+  shopping:'<path d="M5.5 8h13l-1 12h-11zM9 8V6.5a3 3 0 0 1 6 0V8"/>',
+  fuel:'<path d="M5 20V5.5A1.5 1.5 0 0 1 6.5 4h6A1.5 1.5 0 0 1 14 5.5V20M3.5 20h12M5 10h9M14 8.5l3 3v5.5a1.5 1.5 0 0 0 3 0V9l-2.5-2.5"/>',
+  other:'<path d="M4 8l8-4 8 4v8l-8 4-8-4zM4 8l8 4 8-4M12 12v8"/>',
+  payment:'<path d="M4 9h15l-3.5-3.5M20 15H5l3.5 3.5"/>',
+  cafe:'<path d="M5 9h11v4.5A4.5 4.5 0 0 1 11.5 18h-2A4.5 4.5 0 0 1 5 13.5zM16 10.5h1.5a2.25 2.25 0 0 1 0 4.5H16M4 21h13M9 3.5c-.8 1 .8 2 0 3M12.5 3.5c-.8 1 .8 2 0 3"/>',
+  sightseeing:'<path d="M3 20h18M5 20v-9M19 20v-9M9 20v-5a3 3 0 0 1 6 0v5M3.5 11 12 5l8.5 6z"/>',
+  nightlife:'<path d="M19.5 14.5A8 8 0 1 1 9.5 4.5a6.5 6.5 0 0 0 10 10z"/>',
+  activity:'<path d="M4 7h16v3a2 2 0 0 0 0 4v3H4v-3a2 2 0 0 0 0-4zM14.5 7v1.5M14.5 11v2M14.5 15.5V17"/>',
+  place:'<path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.2"/>',
+  rain:'<path d="M3 12a9 9 0 0 1 18 0zM12 12v6.5a2 2 0 0 0 4 0M12 3v0"/>',
+  heart:'<path d="M12 20s-7.5-4.6-7.5-10.2A4.2 4.2 0 0 1 12 7.3a4.2 4.2 0 0 1 7.5 2.5C19.5 15.4 12 20 12 20z"/>',
+  keep:'<path d="M9 3.5h6l-1 5.5 3 3H7l3-3zM12 12v8.5"/>',
+  lock:'<rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/>',
+  unlock:'<rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V8a4 4 0 0 1 7.6-1.8"/>',
+  paste:'<path d="M9 3.5h6v3H9zM8 5H5.5v15.5h13V5H16M9 11h6M9 15h4"/>',
+  image:'<rect x="3.5" y="5" width="17" height="14" rx="1.5"/><path d="M3.5 16l5-5 4.5 4.5 2.5-2.5 5 5"/><circle cx="15.5" cy="9.5" r="1.4"/>',
+  mic:'<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/>',
+  camera:'<path d="M3.5 8h3.5l2-3h6l2 3h3.5v11.5h-17z"/><circle cx="12" cy="13.5" r="3.5"/>',
+  chat:'<path d="M4 5h16v11H9.5L4 20z"/>',
+  pen:'<path d="M4 20l1-4.5L16 4.5l3.5 3.5-11 11zM13.5 7l3.5 3.5"/>',
+  warn:'<path d="M12 4 21 19.5H3zM12 10v4.5M12 17.2v.1"/>',
+  star:'<path d="M12 3c.6 5.2 2.8 8.4 9 9-6.2.6-8.4 3.8-9 9-.6-5.2-2.8-8.4-9-9 6.2-.6 8.4-3.8 9-9z"/>',
+  calendar:'<rect x="4" y="5" width="16" height="15" rx="1.5"/><path d="M4 10h16M9 3v4M15 3v4"/>',
+  list:'<path d="M4 6h16M4 12h16M4 18h10"/>',
+  ledger:'<path d="M6 3.5h11.5a1 1 0 0 1 1 1v15a1 1 0 0 1-1 1H6zM6 3.5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2M9.5 8h6M9.5 12h6M9.5 16h3.5"/>'
+};
+function ic(n,cls){ return '<svg class="ic'+(cls?' '+cls:'')+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(ICONS[n]||ICONS.other)+'</svg>'; }
+/* The ARA wordmark: crossbar-less A (Λ) + R, tracked +0.18em */
+var WORDMARK='<svg class="wm" viewBox="0 0 113 40" role="img" aria-label="Ara"><title>Ara</title>'+
+  '<g transform="translate(0 5.2) scale(.865)"><polygon points="2.6,38 16.4,1.5 18.6,1.5 33,38 28,38 16.15,7.97 4.8,38" fill="currentColor"/><path d="M.5 37.3h8.6M25.5 37.3h10" stroke="currentColor" stroke-width="1.5"/></g>'+
+  '<text x="56.5" y="38" text-anchor="middle" font-family="Cormorant Garamond, Georgia, serif" font-weight="500" font-size="50" fill="currentColor">R</text>'+
+  '<g transform="translate(81.6 5.2) scale(.865)"><polygon points="2.6,38 16.4,1.5 18.6,1.5 33,38 28,38 16.15,7.97 4.8,38" fill="currentColor"/><path d="M.5 37.3h8.6M25.5 37.3h10" stroke="currentColor" stroke-width="1.5"/></g>'+'</svg>';
+
 var CATS = {
-  food:{e:'🍜',l:'Food',c:'#FFE6D2'}, drinks:{e:'🍹',l:'Drinks',c:'#FCE0EF'}, groceries:{e:'🛒',l:'Groceries',c:'#DDF4E4'},
-  transport:{e:'🚕',l:'Transport',c:'#FFF1C2'}, flights:{e:'✈️',l:'Flights',c:'#DCE8FF'}, stay:{e:'🏨',l:'Stay',c:'#E8E1FF'},
-  activities:{e:'🎟️',l:'Activities',c:'#D8F5F2'}, shopping:{e:'🛍️',l:'Shopping',c:'#FFE0E0'}, fuel:{e:'⛽',l:'Fuel',c:'#E9ECF3'},
-  other:{e:'📦',l:'Other',c:'#E9ECF3'}, payment:{e:'💸',l:'Payment',c:'#DDF4E4'}
+  food:{e:ic('food'),l:'Food',c:'#EFEAE0'}, drinks:{e:ic('drinks'),l:'Drinks',c:'#EFEAE0'}, groceries:{e:ic('groceries'),l:'Groceries',c:'#EFEAE0'},
+  transport:{e:ic('transport'),l:'Transport',c:'#EFEAE0'}, flights:{e:ic('flights'),l:'Flights',c:'#EFEAE0'}, stay:{e:ic('stay'),l:'Stay',c:'#EFEAE0'},
+  activities:{e:ic('activities'),l:'Activities',c:'#EFEAE0'}, shopping:{e:ic('shopping'),l:'Shopping',c:'#EFEAE0'}, fuel:{e:ic('fuel'),l:'Fuel',c:'#EFEAE0'},
+  other:{e:ic('other'),l:'Other',c:'#EFEAE0'}, payment:{e:ic('payment'),l:'Payment',c:'#EFEAE0'}
 };
 var GUESS = [
   [/taxi|grab|uber|gojek|bus|train|mrt|ferry|toll|parking|car hire|rental|metro|tuk/i,'transport'],
@@ -22,7 +64,7 @@ var GUESS = [
 ];
 var CURRENCIES = ['SGD','USD','EUR','GBP','AUD','NZD','INR','JPY','THB','MYR','IDR','PHP','VND','KRW','CNY','HKD','TWD',
   'CHF','CAD','AED','LKR','NPR','BDT','PKR','ZAR','SEK','NOK','DKK','MXN','BRL','TRY','ILS','SAR','QAR','KHR','LAK','MMK'];
-var AV_COLORS = ['#FFB938','#9AD8C3','#B7C6FF','#FFB3C1','#C9B6FF','#FFD6A5','#A9E4F5','#D7E8A0','#F5B8E6','#C5CCDA'];
+var AV_COLORS = ['#D9C6A5','#C3CFC3','#E3CBBE','#D3CDBF','#C9B89A','#B6C3B8','#E8DCC8','#D2BFB2','#C6CCC6','#DCD3C2'];
 
 var S = { tripId:null, data:null, me:'', tab:'', filter:'all', form:null, ideaF:{city:'all',cat:'all',rainy:false,unsched:false} };
 var $ = function(id){ return document.getElementById(id); };
@@ -71,7 +113,7 @@ var NEED_SERVER=9;
 /* tap a message to close it */
 document.addEventListener('click',function(e){ var t=$('toast'); if(t&&e.target===t){ clearTimeout(toastT); t.classList.remove('on','act'); } });
 var OUTDATED='The server is running an old version of Code.gs. In Apps Script click Deploy, Manage deployments, the pencil icon, Version: New version, then Deploy.';
-function outdatedBar(){ return '<button class="lockbar warnbar" id="oldsrv"><span aria-hidden="true">⚠️</span><span>Server needs updating. Some features won\'t work.</span><b>How?</b></button>'; }
+function outdatedBar(){ return '<button class="lockbar warnbar" id="oldsrv"><span aria-hidden="true">'+ic('warn')+'</span><span>Server needs updating. Some features won\'t work.</span><b>How?</b></button>'; }
 function bindOutdated(){ if($('oldsrv')) $('oldsrv').onclick=function(){ toast(OUTDATED,9000); }; }
 
 /* ---------- trip PIN ---------- */
@@ -221,9 +263,9 @@ function renderHome(){
   $('bottombar').classList.add('hidden');
   var recent=JSON.parse(store('splitit_recent')||'[]');
   $('app').innerHTML =
-    '<div class="topbar"><div class="wordmark">Split<span>-It</span></div></div>'+
-    '<h1 class="hero-h">Travel together.<br>Settle up in seconds.</h1>'+
-    '<p class="hero-p">Snap a receipt, say what you paid, and see who owes whom in the fewest payments.</p>'+
+    '<div class="topbar"><div class="wordmark">'+WORDMARK+'</div></div>'+
+    '<h1 class="hero-h">Group travel,<br>elevated.</h1>'+
+    '<p class="hero-p">The private workspace for group journeys. Curate together, settle effortlessly.</p>'+
     (recent.length?'<h2>Your trips</h2>'+recent.map(function(r){ return '<button class="tripcard" data-id="'+esc(r.id)+'"><span class="code">'+esc(tripCode(r.name))+'</span><span><b>'+esc(r.name)+'</b><small>Open trip</small></span></button>'; }).join(''):'')+
     '<h2>Join a trip</h2><div class="panel"><div class="field" style="margin-top:0"><label for="jLink">Paste the trip link a friend sent you</label>'+
       '<input class="input" id="jLink" placeholder="https://…?trip=…" autocomplete="off" inputmode="url"></div><div id="jErr"></div>'+
@@ -265,11 +307,11 @@ function remember(id,name){
    TRIP
    ========================================================= */
 function loadTrip(){
-  $('app').innerHTML='<div class="topbar"><div class="wordmark">Split<span>-It</span></div></div><div class="skeleton" style="height:150px;border-radius:22px"></div><div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div>';
+  $('app').innerHTML='<div class="topbar"><div class="wordmark">'+WORDMARK+'</div></div><div class="skeleton" style="height:150px;border-radius:22px"></div><div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div>';
   call('getTrip',S.tripId,pin()).then(setData).catch(function(e){
     if(/^PIN:/.test(e.message)){ store('splitit_pin_'+S.tripId,null); store('splitit_cache_'+S.tripId,null); S.data=null; return renderPinGate(e.message.replace(/^PIN:\s*/,'')); }
     if(/deleted/.test(e.message)){ forgetTrip(S.tripId); S.data=null; }
-    if(!S.data){ $('app').innerHTML='<div class="topbar"><div class="wordmark">Split<span>-It</span></div></div><div class="empty"><b>Couldn\'t open this trip</b>'+esc(e.message)+'<div style="margin-top:18px"><button class="btn soft" data-home>Go to your trips</button></div></div>'; }
+    if(!S.data){ $('app').innerHTML='<div class="topbar"><div class="wordmark">'+WORDMARK+'</div></div><div class="empty"><b>Couldn\'t open this trip</b>'+esc(e.message)+'<div style="margin-top:18px"><button class="btn soft" data-home>Go to your trips</button></div></div>'; }
     else toast(e.message,5000);
   });
 }
@@ -280,8 +322,8 @@ function forgetTrip(id){
 /* Full-screen PIN entry shown before a protected trip opens. */
 function renderPinGate(msg){
   $('bottombar').classList.add('hidden');
-  $('app').innerHTML='<div class="topbar"><div class="wordmark">Split<span>-It</span></div></div>'+
-    '<div class="gate"><div class="lock" aria-hidden="true">🔒</div><h1 id="gName">Enter trip PIN</h1>'+
+  $('app').innerHTML='<div class="topbar"><div class="wordmark">'+WORDMARK+'</div></div>'+
+    '<div class="gate"><div class="lock" aria-hidden="true">'+ic('lock')+'</div><h1 id="gName">Enter trip PIN</h1>'+
     '<p class="muted" id="gMsg">'+(msg&&msg!=='Enter the trip PIN.'?'<span style="color:var(--neg)">'+esc(msg)+'</span>':'Ask the person who shared the link for the PIN.')+'</p>'+
     '<input class="pininput" id="gPin" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="off" aria-label="Trip PIN">'+
     '<button class="btn mango" id="gGo">Open trip</button>'+
@@ -312,7 +354,7 @@ function afterLoad(){
 }
 function renderWho(){
   $('bottombar').classList.add('hidden');
-  $('app').innerHTML='<div class="topbar"><div class="wordmark">Split<span>-It</span></div></div>'+
+  $('app').innerHTML='<div class="topbar"><div class="wordmark">'+WORDMARK+'</div></div>'+
     '<h1 class="hero-h" style="font-size:32px">'+esc(S.data.trip.name)+'</h1><p class="hero-p">Which one is you? Your phone will remember.</p>'+
     '<div class="whogrid">'+S.data.trip.members.map(function(m){ return '<button data-m="'+esc(m)+'">'+av(m)+esc(m)+'</button>'; }).join('')+'</div>';
   Array.prototype.forEach.call(document.querySelectorAll('.whogrid button'),function(b){ b.onclick=function(){ S.me=b.dataset.m; store('splitit_me_'+S.tripId,S.me); render(); }; });
@@ -330,15 +372,15 @@ function render(){
   if(!S.tab) S.tab=store('splitit_tab_'+S.tripId)||(d.expenses.length?'activity':'ideas');
   var money=S.tab==='activity'||S.tab==='balances';
   var head=
-    '<div class="topbar"><div class="wordmark">Split<span>-It</span></div>'+
+    '<div class="topbar"><div class="wordmark">'+WORDMARK+'</div>'+
     '<button class="iconbtn" id="gear" aria-label="Trip settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></div>'+
     (!money?'<div class="triphead"><span class="code">'+esc(tripCode(t.name))+'</span><span><b>'+esc(t.name)+'</b><small>'+t.members.length+' people</small></span><span class="faces">'+t.members.map(function(m){return av(m);}).join('')+'</span></div>':
     '<section class="ticket" aria-label="Trip summary"><div class="main"><div class="code">'+esc(tripCode(t.name))+'</div>'+
       '<div class="name">'+esc(t.name)+'</div><div class="meta">'+cents(spent)+' spent so far</div>'+
       '<div class="faces">'+t.members.map(function(m){return av(m);}).join('')+'</div></div>'+
     '<div class="stub"><div class="lbl">'+lbl+'</div><div class="big '+(mb>0?'pos':mb<0?'neg':'')+'" style="font-size:'+(big.length>12?17:big.length>10?19:22)+'px">'+big+'</div><div class="small">Your share '+cents(myCost)+'</div></div></section>');
-  var lock=locked()?'<button class="lockbar" id="lockbar"><span aria-hidden="true">🔒</span><span>View only on this phone</span><b>Enter PIN</b></button>'
-    :!t.hasPin?'<button class="lockbar warnbar" id="nopin"><span aria-hidden="true">⚠️</span><span>No PIN: anyone with the link can see and change this trip</span><b>Add PIN</b></button>':'';
+  var lock=locked()?'<button class="lockbar" id="lockbar"><span aria-hidden="true">'+ic('lock')+'</span><span>View only on this phone</span><b>Enter PIN</b></button>'
+    :!t.hasPin?'<button class="lockbar warnbar" id="nopin"><span aria-hidden="true">'+ic('warn')+'</span><span>No PIN: anyone with the link can see and change this trip</span><b>Add PIN</b></button>':'';
   if(!(S.data.serverVersion>=NEED_SERVER)) lock=outdatedBar()+lock;
   $('app').innerHTML=head+lock+'<div id="body"></div>';
   bindOutdated();
@@ -372,7 +414,7 @@ function openSettings(){
   $('sMe').innerHTML=t.members.map(function(m){ return '<button class="opt" data-m="'+esc(m)+'" aria-pressed="'+(m===S.me)+'">'+av(m)+esc(m)+'</button>'; }).join('');
   Array.prototype.forEach.call($('sMe').children,function(b){ b.onclick=function(){ S.me=b.dataset.m; store('splitit_me_'+S.tripId,S.me); closeSheet(); render(); toast('Hi '+S.me); }; });
   $('sShare').onclick=function(){
-    if(navigator.share) navigator.share({title:t.name+' on Split-It',text:'Add your expenses for '+t.name+' here:',url:shareUrl()}).catch(function(){});
+    if(navigator.share) navigator.share({title:t.name+' on Ara',text:'Add your expenses for '+t.name+' here:',url:shareUrl()}).catch(function(){});
     else copyLink();
   };
   $('sCopy').onclick=copyLink;

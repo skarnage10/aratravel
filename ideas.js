@@ -1,8 +1,8 @@
-/* Split-It: Ideas — the group's wishlist of places, with voting */
+/* Ara: Ideas — the group's wishlist of places, with voting */
 var IDEA_CATS = {
-  food:{e:'🍜',l:'Food',c:'#FFE6D2'}, cafe:{e:'☕',l:'Cafe',c:'#F3E6D8'}, sightseeing:{e:'🏯',l:'Sightseeing',c:'#DCE8FF'},
-  shopping:{e:'🛍️',l:'Shopping',c:'#FFE0E0'}, nightlife:{e:'🌙',l:'Nightlife',c:'#E8E1FF'}, activity:{e:'🎟️',l:'Activity',c:'#D8F5F2'},
-  other:{e:'📍',l:'Other',c:'#E9ECF3'}
+  food:{e:ic('food'),l:'Food',c:'#EFEAE0'}, cafe:{e:ic('cafe'),l:'Cafe',c:'#EFEAE0'}, sightseeing:{e:ic('sightseeing'),l:'Sightseeing',c:'#EFEAE0'},
+  shopping:{e:ic('shopping'),l:'Shopping',c:'#EFEAE0'}, nightlife:{e:ic('nightlife'),l:'Nightlife',c:'#EFEAE0'}, activity:{e:ic('activity'),l:'Activity',c:'#EFEAE0'},
+  other:{e:ic('place'),l:'Other',c:'#EFEAE0'}
 };
 var TOD = {morning:'Morning', lunch:'Lunch', afternoon:'Afternoon', dinner:'Dinner', night:'Night', any:'Any time'};
 
@@ -33,7 +33,7 @@ function renderIdeas(){
   var filters=(cities.length>1?'<div class="chips" role="toolbar" aria-label="Filter by city">'+chip('city','all','All cities',F.city==='all')+cities.map(function(c){ return chip('city',c,esc(c),F.city===c); }).join('')+'</div>':'')+
     '<div class="chips" role="toolbar" aria-label="Filter by category">'+chip('cat','all','All',F.cat==='all')+
       Object.keys(IDEA_CATS).filter(function(k){ return cats[k]; }).map(function(k){ return chip('cat',k,IDEA_CATS[k].e+' '+IDEA_CATS[k].l,F.cat===k); }).join('')+
-      chip('rainy','1','☔ Rainy-day',F.rainy)+chip('unsched','1','Unscheduled',F.unsched)+'</div>';
+      chip('rainy','1',ic('rain')+' Rainy-day',F.rainy)+chip('unsched','1','Unscheduled',F.unsched)+'</div>';
   var shown=ideas.filter(function(i){
     return (F.city==='all'||i.city.toLowerCase()===F.city.toLowerCase())&&(F.cat==='all'||i.category===F.cat)&&(!F.rainy||i.rainy)&&(!F.unsched||!i.dayDate);
   }).sort(function(a,b){ return b.voters.length-a.voters.length||b.createdAt-a.createdAt; });
@@ -64,9 +64,9 @@ function ideaCard(i){
     '<div class="idea sw-fg'+(i._saving?' saving':'')+'" data-id="'+esc(i.ideaId)+'">'+
     '<button class="ibody"><span class="tile" style="background:'+c.c+'">'+c.e+'</span><span class="mid">'+
       '<span class="t">'+esc(i.name)+'</span><span class="s">'+esc(where||'Add a city')+'</span>'+
-      '<span class="tags">'+(i._saving?'<span class="tag wait">Saving…</span>':'')+(noStay(i.city)?'<span class="tag wait">No stay in '+esc(i.city||'any city')+'</span>':'')+'<span class="tag">'+esc(TOD[i.timeOfDay]||'Any time')+'</span>'+(i.rainy?'<span class="tag">☔ Rainy-day</span>':'')+(i.dayDate?'<span class="tag on">'+esc(fmtDay(i.dayDate,{weekday:'short',day:'numeric',month:'short'}))+(i.time?' '+esc(niceTime(i.time)):'')+'</span>':'')+'</span></span></button>'+
+      '<span class="tags">'+(i._saving?'<span class="tag wait">Saving…</span>':'')+(noStay(i.city)?'<span class="tag wait">No stay in '+esc(i.city||'any city')+'</span>':'')+'<span class="tag">'+esc(TOD[i.timeOfDay]||'Any time')+'</span>'+(i.rainy?'<span class="tag">'+ic('rain','inl')+' Rainy-day</span>':'')+(i.dayDate?'<span class="tag on">'+esc(fmtDay(i.dayDate,{weekday:'short',day:'numeric',month:'short'}))+(i.time?' '+esc(niceTime(i.time)):'')+'</span>':'')+'</span></span></button>'+
     '<button class="vote" aria-pressed="'+mine+'" aria-label="'+(mine?'Remove your vote':'Vote')+' for '+esc(i.name)+'">'+
-      '<span class="heart" aria-hidden="true">'+(mine?'♥':'♡')+'</span><b>'+i.voters.length+'</b><span class="faces">'+faces+'</span></button></div></div>';
+      '<span class="heart" aria-hidden="true">'+ic('heart')+'</span><b>'+i.voters.length+'</b><span class="faces">'+faces+'</span></button></div></div>';
 }
 /* Voting updates the screen at once, then tells the server. */
 function toggleVote(id){
@@ -84,10 +84,10 @@ function toggleVote(id){
 function openAddIdea(){
   openSheet('<div class="head"><h3>Add ideas</h3><button class="close" aria-label="Close" data-close>✕</button></div>'+
     '<div class="ways">'+
-      '<button class="way primary" id="iPaste"><span class="e">📋</span><span><b>Paste a caption or link</b><small>Reels, TikToks, blogs, Maps</small></span></button>'+
-      '<button class="way" id="iShot"><span class="e">🖼️</span><span><b>Screenshot</b><small>Of a post or list</small></span></button>'+
-      '<button class="way" id="iSay"><span class="e">🎙️</span><span><b>Say it</b><small>“Tsukiji market for breakfast”</small></span></button>'+
-      '<button class="way" id="iManual"><span class="e">✍️</span><span><b>Add one myself</b><small>Fill in the details</small></span></button>'+
+      '<button class="way primary" id="iPaste"><span class="e">'+ic('paste')+'</span><span><b>Paste a caption or link</b><small>Reels, TikToks, blogs, Maps</small></span></button>'+
+      '<button class="way" id="iShot"><span class="e">'+ic('image')+'</span><span><b>Screenshot</b><small>Of a post or list</small></span></button>'+
+      '<button class="way" id="iSay"><span class="e">'+ic('mic')+'</span><span><b>Say it</b><small>“Tsukiji market for breakfast”</small></span></button>'+
+      '<button class="way" id="iManual"><span class="e">'+ic('pen')+'</span><span><b>Add one myself</b><small>Fill in the details</small></span></button>'+
     '</div>');
   $('iPaste').onclick=openIdeaPaste;
   $('iShot').onclick=function(){ $('shotInput').click(); };
@@ -201,7 +201,7 @@ function openIdea(id){
   var cities=tripCities();
   var notes=x?x.notes.map(function(n,k){ n._k=k; return n; }).filter(function(n){ return n.text||n.link; }):[];
   openSheet('<div class="head"><h3>'+(x?esc(x.name):'Add a place')+'</h3><button class="close" aria-label="Close" data-close>✕</button></div>'+
-    (x?'<div class="ivotes"><button class="vote big" id="dVote" aria-pressed="'+(x.voters.indexOf(S.me)>=0)+'"><span class="heart" aria-hidden="true">'+(x.voters.indexOf(S.me)>=0?'♥':'♡')+'</span><b>'+x.voters.length+'</b></button>'+
+    (x?'<div class="ivotes"><button class="vote big" id="dVote" aria-pressed="'+(x.voters.indexOf(S.me)>=0)+'"><span class="heart" aria-hidden="true">'+ic('heart')+'</span><b>'+x.voters.length+'</b></button>'+
       '<span class="muted">'+(x.voters.length?esc(x.voters.join(', '))+' voted':'No votes yet')+(x.addedBy?'. Added by '+esc(x.addedBy):'')+'</span></div>':'')+
     '<datalist id="cityList">'+cities.map(function(c){ return '<option value="'+esc(c)+'">'; }).join('')+'</datalist>'+
     '<div class="field"><label for="dName">Place</label><input class="input" id="dName" value="'+esc(f.name)+'" placeholder="e.g. Tsukiji Outer Market" autocomplete="off"></div>'+
@@ -209,7 +209,7 @@ function openIdea(id){
     '<div class="field"><label for="dArea">Neighbourhood</label><input class="input" id="dArea" value="'+esc(f.neighbourhood)+'" autocomplete="off"></div></div>'+
     '<div class="field"><span class="lab">Category</span><div class="pick" id="dCat"></div></div>'+
     '<div class="field"><span class="lab">Best time</span><div class="pick" id="dTod"></div></div>'+
-    '<div class="field"><button class="opt" id="dRain" aria-pressed="'+f.rainy+'"><span class="em" style="background:#DCE8FF">☔</span>Rainy-day friendly</button></div>'+
+    '<div class="field"><button class="opt" id="dRain" aria-pressed="'+f.rainy+'"><span class="em">'+ic('rain')+'</span>Rainy-day friendly</button></div>'+
     (notes.length?'<div class="field"><span class="lab">Notes and sources</span>'+notes.map(function(n){
       var h=safeHref(n.link);
       return '<div class="note" data-k="'+n._k+'"><span>'+(n.text?esc(n.text):'')+(h?' <a href="'+esc(h)+'" target="_blank" rel="noopener noreferrer">'+esc(linkLabel(h))+' ↗</a>':'')+
