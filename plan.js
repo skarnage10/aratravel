@@ -7,7 +7,7 @@ function renderStays(){
   var stays=S.data.stays||[], ideas=S.data.ideas||[];
   var html='<div class="sechead"><h2>Stays</h2>'+(stays.length?'<span class="muted">'+nightsBetween(stays[0].fromDate,stays[stays.length-1].toDate)+' nights, '+uniqCount(stays)+' cit'+(uniqCount(stays)===1?'y':'ies')+'</span>':'')+'</div>';
   if(!stays.length){
-    html+='<div class="empty" style="padding:28px 16px"><b>Where are you staying?</b>Add each city or base with its dates and hotel. Ideas are then grouped by city, and the day planner in the next update builds each day around your hotel.'+
+    html+='<div class="empty" style="padding:28px 16px"><b>Where are you staying?</b>Add each city or base with its dates and hotel. Ideas are then grouped by city, and each day is built around where you sleep.'+
       '<div style="margin-top:18px"><button class="btn mango" id="sFirst">Add the first stay</button></div></div>';
   } else {
     html+=swipeHint()+'<div class="stays">'+stays.map(function(s,k){
@@ -50,7 +50,7 @@ function openStayForm(s){
     '<p class="muted" id="yNights" style="margin:6px 2px 0"></p>'+
     '<div class="two"><div class="field"><label for="yArrT">Arrive around</label><input class="input" id="yArrT" type="time" value="'+esc(s&&s.arriveTime||'')+'" placeholder="14:00"></div>'+
     '<div class="field"><label for="yLeaveT">Leave around</label><input class="input" id="yLeaveT" type="time" value="'+esc(s&&s.leaveTime||'')+'" placeholder="11:00"></div></div>'+
-    '<p class="muted" style="margin:6px 2px 0">Used to plan your first day here (default 14:00) and the trip\'s last day (default 11:00).</p>'+
+    '<p class="muted" style="margin:6px 2px 0">Used to plan your first day here (default 14:00) and the journey\'s last day (default 11:00).</p>'+
     '<div class="field"><label for="yHotel">Hotel or place you\'re staying</label><div class="row2"><input class="input" id="yHotel" value="'+esc(s?s.hotel:'')+'" placeholder="e.g. Park Hyatt Tokyo" autocomplete="off">'+
       '<button class="btn sm" id="yFind">Find area</button></div></div>'+
     '<p class="muted" id="yHint" style="margin:6px 2px 0">Leave the area blank and it\'s looked up for you after you save. Or tap Find area now.</p>'+
@@ -170,7 +170,7 @@ function renderPlan(){
 function renderDays(){
   var days=tripDays();
   if(!days.length){
-    $('body').innerHTML=planSwitch()+'<div class="empty" style="padding:28px 16px"><b>Add your stays first</b>The plan is built from where you\'re staying each night. Add each city with its dates and hotel.'+
+    $('body').innerHTML=planSwitch()+'<div class="empty" style="padding:28px 16px"><b>Add your stays first</b>The itinerary is built around where you\'re staying each night. Add each city with its dates and hotel.'+
       '<div style="margin-top:18px"><button class="btn mango" id="toStays">Add stays</button></div></div>';
     bindPlanSwitch(); $('toStays').onclick=function(){ S.planView='stays'; renderPlan(); }; return;
   }
@@ -226,7 +226,7 @@ function buildCity(city){
   var cand=ideas.filter(function(i){ return i.voters.length>=minVotes(); });
   if(!cand.length){
     openSheet('<div class="head"><h3>Nothing to plan yet</h3><button class="close" aria-label="Close" data-close>✕</button></div>'+
-      '<p style="margin-top:0">There are no '+(minVotes()?'voted ':'')+'ideas for '+esc(city)+' yet. Add ideas and vote for them in the Ideas tab'+(minVotes()?', or switch on "Include ideas with no votes"':'')+'.</p>'+
+      '<p style="margin-top:0">There are no '+(minVotes()?'voted ':'')+'ideas for '+esc(city)+' yet. Add ideas and vote for them in Curate'+(minVotes()?', or switch on "Include ideas with no votes"':'')+'.</p>'+
       '<button class="btn" id="goIdeas">Go to Ideas</button>');
     $('goIdeas').onclick=function(){ closeSheet(); S.ideaF.city=city; S.tab='ideas'; render(); };
     return;
@@ -241,7 +241,7 @@ function buildCity(city){
     closeSheet(); mergeData(r.data); S.tab='plan'; S.planView='days'; render();
     var msg='Planned '+r.placed+' stop'+(r.placed===1?'':'s')+' in '+city+(r.left?'. '+r.left+' didn\'t fit, see the list':'')+(r.usedAI?'':' (AI busy, grouped by neighbourhood)');
     toastAction(msg,'Undo',function(){
-      write(function(p){ return call('setSchedule',S.tripId,snapshot,p); }).then(function(d){ mergeData(d); render(); toast('Plan restored'); }).catch(function(e){ if(!e.cancelled) toast(e.message,5000); });
+      write(function(p){ return call('setSchedule',S.tripId,snapshot,p); }).then(function(d){ mergeData(d); render(); toast('Itinerary restored'); }).catch(function(e){ if(!e.cancelled) toast(e.message,5000); });
     });
   }).catch(function(e){
     if(S.busyToken!==token) return; if(e.cancelled) return closeSheet();

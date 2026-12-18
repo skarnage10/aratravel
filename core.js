@@ -125,8 +125,8 @@ function askPin(msg){
   return new Promise(function(ok,fail){
     var old=$('pinModal'); if(old) old.remove();
     var m=document.createElement('div'); m.className='pinmodal'; m.id='pinModal';
-    m.innerHTML='<div class="pinbox" role="dialog" aria-modal="true" aria-labelledby="pinH"><h3 id="pinH">Enter trip PIN</h3><p class="muted" id="pinMsg" style="margin:0">'+esc(msg||'Ask the trip organiser for it.')+'</p>'+
-      '<input class="pininput" id="pinIn" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="off" aria-label="Trip PIN">'+
+    m.innerHTML='<div class="pinbox" role="dialog" aria-modal="true" aria-labelledby="pinH"><h3 id="pinH">Enter the journey PIN</h3><p class="muted" id="pinMsg" style="margin:0">'+esc(msg||'Ask whoever shared the journey with you.')+'</p>'+
+      '<input class="pininput" id="pinIn" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="off" aria-label="Journey PIN">'+
       '<div class="two" style="margin-top:12px"><button class="btn soft" id="pinNo">Cancel</button><button class="btn" id="pinGo">Unlock</button></div></div>';
     document.body.appendChild(m);
     var inp=$('pinIn'); setTimeout(function(){ inp.focus(); },50);
@@ -145,7 +145,7 @@ function askPin(msg){
     $('pinGo').onclick=go; inp.onkeydown=function(e){ if(e.key==='Enter') go(); };
   });
 }
-function ensureUnlocked(){ return locked()?askPin('You need the trip PIN to add or change expenses.'):Promise.resolve(); }
+function ensureUnlocked(){ return locked()?askPin('Enter the journey PIN to make changes on this phone.'):Promise.resolve(); }
 /* Run a change; if the server asks for the PIN, ask once and try again. */
 function write(make){
   return make(pin()).catch(function(e){
@@ -264,23 +264,23 @@ function renderHome(){
   var recent=JSON.parse(store('splitit_recent')||'[]');
   $('app').innerHTML =
     '<div class="topbar"><div class="wordmark">'+WORDMARK+'</div></div>'+
-    '<h1 class="hero-h">Group travel,<br>elevated.</h1>'+
-    '<p class="hero-p">The private workspace for group journeys. Curate together, settle effortlessly.</p>'+
-    (recent.length?'<h2>Your trips</h2>'+recent.map(function(r){ return '<button class="tripcard" data-id="'+esc(r.id)+'"><span class="code">'+esc(tripCode(r.name))+'</span><span><b>'+esc(r.name)+'</b><small>Open trip</small></span></button>'; }).join(''):'')+
-    '<h2>Join a trip</h2><div class="panel"><div class="field" style="margin-top:0"><label for="jLink">Paste the trip link a friend sent you</label>'+
+    '<h1 class="hero-h">Curate together,<br>settle effortlessly.</h1>'+
+    '<p class="hero-p">The private workspace that transforms scattered inspiration into an intentional journey.</p>'+
+    (recent.length?'<h2>Your journeys</h2>'+recent.map(function(r){ return '<button class="tripcard" data-id="'+esc(r.id)+'"><span class="code">'+esc(tripCode(r.name))+'</span><span><b>'+esc(r.name)+'</b><small>Open journey</small></span></button>'; }).join(''):'')+
+    '<h2>Join a journey</h2><div class="panel"><div class="field" style="margin-top:0"><label for="jLink">Paste the link you were sent</label>'+
       '<input class="input" id="jLink" placeholder="https://…?trip=…" autocomplete="off" inputmode="url"></div><div id="jErr"></div>'+
-      '<div style="margin-top:12px"><button class="btn" id="jGo">Open trip</button></div></div>'+
-    '<h2>Start a trip</h2><div class="panel">'+
-      '<div class="field" style="margin-top:0"><label for="nName">Trip or event name</label><input class="input" id="nName" placeholder="Bali, Dec 2026" autocomplete="off"></div>'+
+      '<div style="margin-top:12px"><button class="btn" id="jGo">Open journey</button></div></div>'+
+    '<h2>Begin a journey</h2><div class="panel">'+
+      '<div class="field" style="margin-top:0"><label for="nName">Journey name</label><input class="input" id="nName" placeholder="Kyoto, spring 2027" autocomplete="off"></div>'+
       '<div class="field"><label for="nBase">Settle up in</label><select class="input" id="nBase">'+CURRENCIES.map(function(c){return '<option'+(c==='SGD'?' selected':'')+'>'+esc(c)+'</option>';}).join('')+'</select></div>'+
-      '<div class="field"><label for="nMem">Who\'s coming? One name per line, up to 10</label><textarea class="input" id="nMem" placeholder="Swapnil&#10;Alex&#10;Priya"></textarea></div>'+
-      '<div class="field"><label for="nPin">Trip PIN, 4 to 8 digits</label><input class="input" id="nPin" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="off" placeholder="e.g. 258036" style="letter-spacing:.2em"><p class="muted" style="margin:6px 2px 0">Friends need the link and this PIN to open the trip. Send the PIN separately from the link. 6 digits is safest.</p></div>'+
-      '<div id="nErr"></div><div style="margin-top:16px"><button class="btn mango" id="nGo">Create trip</button></div>'+
+      '<div class="field"><label for="nMem">Travelling together. One name per line, up to 10</label><textarea class="input" id="nMem" placeholder="Swapnil&#10;Alex&#10;Priya"></textarea></div>'+
+      '<div class="field"><label for="nPin">Journey PIN, 4 to 8 digits</label><input class="input" id="nPin" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="off" placeholder="e.g. 258036" style="letter-spacing:.2em"><p class="muted" style="margin:6px 2px 0">Your group needs the link and this PIN. Send them separately. Six digits is safest.</p></div>'+
+      '<div id="nErr"></div><div style="margin-top:16px"><button class="btn mango" id="nGo">Create journey</button></div>'+
     '</div>';
   Array.prototype.forEach.call(document.querySelectorAll('.tripcard'),function(b){ b.onclick=function(){ location.href='?trip='+encodeURIComponent(b.dataset.id); }; });
   $('jGo').onclick=function(){
     var v=$('jLink').value.trim(), m=v.match(/[?&]trip=([A-Za-z0-9]+)/)||v.match(/^(t[a-z0-9]{10,})$/i);
-    if(!m){ $('jErr').innerHTML='<div class="err">That doesn\'t look like a trip link. Copy the whole link from the message and paste it here.</div>'; return; }
+    if(!m){ $('jErr').innerHTML='<div class="err">That doesn\'t look like a journey link. Copy the whole link from the message and paste it here.</div>'; return; }
     location.href='?trip='+encodeURIComponent(m[1]);
   };
   call('version').then(function(v){ if(v<NEED_SERVER) showHomeOutdated(); },function(e){ if(e.message===OUTDATED) showHomeOutdated(); });
@@ -289,12 +289,12 @@ function renderHome(){
     var mem=$('nMem').value.split(/\n|,/).map(function(s){return s.trim();}).filter(Boolean);
     var btn=this; btn.disabled=true; btn.textContent='Creating…';
     var newPin=$('nPin').value.trim();
-    if(!/^\d{4,8}$/.test(newPin)){ btn.disabled=false; btn.textContent='Create trip'; $('nErr').innerHTML='<div class="err">Choose a PIN of 4 to 8 digits. Friends will need it to open the trip.</div>'; return; }
+    if(!/^\d{4,8}$/.test(newPin)){ btn.disabled=false; btn.textContent='Create journey'; $('nErr').innerHTML='<div class="err">Choose a PIN of 4 to 8 digits. Your group will need it to open the journey.</div>'; return; }
     call('createTrip',$('nName').value,$('nBase').value,mem,newPin).then(function(r){
       store('splitit_pin_'+r.tripId,newPin);
       history.replaceState(null,'','?trip='+encodeURIComponent(r.tripId)); S.tripId=r.tripId; S.tab='';
       if(r.data) setData(r.data); else loadTrip();
-    }).catch(function(e){ btn.disabled=false; btn.textContent='Create trip'; $('nErr').innerHTML='<div class="err">'+esc(e.message)+'</div>'; });
+    }).catch(function(e){ btn.disabled=false; btn.textContent='Create journey'; $('nErr').innerHTML='<div class="err">'+esc(e.message)+'</div>'; });
   };
 }
 function showHomeOutdated(){ if($('oldsrv')) return; var h=document.querySelector('.hero-p'); if(h){ h.insertAdjacentHTML('afterend',outdatedBar()); bindOutdated(); } }
@@ -311,7 +311,7 @@ function loadTrip(){
   call('getTrip',S.tripId,pin()).then(setData).catch(function(e){
     if(/^PIN:/.test(e.message)){ store('splitit_pin_'+S.tripId,null); store('splitit_cache_'+S.tripId,null); S.data=null; return renderPinGate(e.message.replace(/^PIN:\s*/,'')); }
     if(/deleted/.test(e.message)){ forgetTrip(S.tripId); S.data=null; }
-    if(!S.data){ $('app').innerHTML='<div class="topbar"><div class="wordmark">'+WORDMARK+'</div></div><div class="empty"><b>Couldn\'t open this trip</b>'+esc(e.message)+'<div style="margin-top:18px"><button class="btn soft" data-home>Go to your trips</button></div></div>'; }
+    if(!S.data){ $('app').innerHTML='<div class="topbar"><div class="wordmark">'+WORDMARK+'</div></div><div class="empty"><b>This journey couldn\'t be opened</b>'+esc(e.message)+'<div style="margin-top:18px"><button class="btn soft" data-home>Back to your journeys</button></div></div>'; }
     else toast(e.message,5000);
   });
 }
@@ -323,19 +323,19 @@ function forgetTrip(id){
 function renderPinGate(msg){
   $('bottombar').classList.add('hidden');
   $('app').innerHTML='<div class="topbar"><div class="wordmark">'+WORDMARK+'</div></div>'+
-    '<div class="gate"><div class="lock" aria-hidden="true">'+ic('lock')+'</div><h1 id="gName">Enter trip PIN</h1>'+
-    '<p class="muted" id="gMsg">'+(msg&&msg!=='Enter the trip PIN.'?'<span style="color:var(--neg)">'+esc(msg)+'</span>':'Ask the person who shared the link for the PIN.')+'</p>'+
-    '<input class="pininput" id="gPin" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="off" aria-label="Trip PIN">'+
-    '<button class="btn mango" id="gGo">Open trip</button>'+
-    '<button class="btn soft" id="gHome">Go to your trips</button></div>';
+    '<div class="gate"><div class="lock" aria-hidden="true">'+ic('lock')+'</div><h1 id="gName">Enter the journey PIN</h1>'+
+    '<p class="muted" id="gMsg">'+(msg&&!/^Enter the (trip|journey) PIN\.$/.test(msg)?'<span style="color:var(--neg)">'+esc(msg)+'</span>':'Ask the person who shared the link for the PIN.')+'</p>'+
+    '<input class="pininput" id="gPin" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="off" aria-label="Journey PIN">'+
+    '<button class="btn mango" id="gGo">Open journey</button>'+
+    '<button class="btn soft" id="gHome">Back to your journeys</button></div>';
   call('tripInfo',S.tripId).then(function(i){ $('gName').textContent=i.name; })
-    .catch(function(e){ if(/deleted|not found/i.test(e.message)){ forgetTrip(S.tripId); $('gName').textContent='Trip not available'; $('gMsg').textContent=e.message; $('gPin').remove(); $('gGo').remove(); } });
+    .catch(function(e){ if(/deleted|not found/i.test(e.message)){ forgetTrip(S.tripId); $('gName').textContent='Journey not available'; $('gMsg').textContent=e.message; $('gPin').remove(); $('gGo').remove(); } });
   var inp=$('gPin'); setTimeout(function(){ if(inp) inp.focus(); },100);
   function go(){
     var v=inp.value.trim(); if(!v) return;
     $('gGo').disabled=true; $('gGo').textContent='Checking…';
     call('checkPin',S.tripId,v).then(function(){ store('splitit_pin_'+S.tripId,v); loadTrip(); })
-      .catch(function(e){ $('gGo').disabled=false; $('gGo').textContent='Open trip'; inp.value=''; inp.focus();
+      .catch(function(e){ $('gGo').disabled=false; $('gGo').textContent='Open journey'; inp.value=''; inp.focus();
         $('gMsg').innerHTML='<span style="color:var(--neg)">'+esc(e.message.replace(/^PIN:\s*/,''))+'</span>'; });
   }
   $('gGo').onclick=go; inp.onkeydown=function(e){ if(e.key==='Enter') go(); };
@@ -373,14 +373,14 @@ function render(){
   var money=S.tab==='activity'||S.tab==='balances';
   var head=
     '<div class="topbar"><div class="wordmark">'+WORDMARK+'</div>'+
-    '<button class="iconbtn" id="gear" aria-label="Trip settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></div>'+
+    '<button class="iconbtn" id="gear" aria-label="Journey settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></div>'+
     (!money?'<div class="triphead"><span class="code">'+esc(tripCode(t.name))+'</span><span><b>'+esc(t.name)+'</b><small>'+t.members.length+' people</small></span><span class="faces">'+t.members.map(function(m){return av(m);}).join('')+'</span></div>':
-    '<section class="ticket" aria-label="Trip summary"><div class="main"><div class="code">'+esc(tripCode(t.name))+'</div>'+
+    '<section class="ticket" aria-label="Journey summary"><div class="main"><div class="code">'+esc(tripCode(t.name))+'</div>'+
       '<div class="name">'+esc(t.name)+'</div><div class="meta">'+cents(spent)+' spent so far</div>'+
       '<div class="faces">'+t.members.map(function(m){return av(m);}).join('')+'</div></div>'+
     '<div class="stub"><div class="lbl">'+lbl+'</div><div class="big '+(mb>0?'pos':mb<0?'neg':'')+'" style="font-size:'+(big.length>12?17:big.length>10?19:22)+'px">'+big+'</div><div class="small">Your share '+cents(myCost)+'</div></div></section>');
   var lock=locked()?'<button class="lockbar" id="lockbar"><span aria-hidden="true">'+ic('lock')+'</span><span>View only on this phone</span><b>Enter PIN</b></button>'
-    :!t.hasPin?'<button class="lockbar warnbar" id="nopin"><span aria-hidden="true">'+ic('warn')+'</span><span>No PIN: anyone with the link can see and change this trip</span><b>Add PIN</b></button>':'';
+    :!t.hasPin?'<button class="lockbar warnbar" id="nopin"><span aria-hidden="true">'+ic('warn')+'</span><span>No PIN: anyone with the link can see and change this journey</span><b>Add PIN</b></button>':'';
   if(!(S.data.serverVersion>=NEED_SERVER)) lock=outdatedBar()+lock;
   $('app').innerHTML=head+lock+'<div id="body"></div>';
   bindOutdated();
@@ -400,21 +400,21 @@ function openSettings(){
   openSheet('<div class="head"><h3>'+esc(t.name)+'</h3><button class="close" aria-label="Close" data-close>✕</button></div>'+
     '<div class="field" style="margin-top:0"><span class="lab">Invite friends</span><div class="linkbox">'+esc(shareUrl())+'</div>'+
     '<div class="two"><button class="btn mango" id="sShare">Share link</button><button class="btn soft" id="sCopy">Copy</button></div>'+
-    '<p class="muted">'+(t.hasPin?'Anyone with the link can view the trip. Send the PIN separately, so only the group can make changes.':'Anyone with this link can add and edit expenses. Turn on a PIN below to stop that.')+'</p></div>'+
+    '<p class="muted">'+(t.hasPin?'Anyone with the link can view the journey. Send the PIN separately, so only the group can make changes.':'Anyone with this link can add and edit expenses. Turn on a PIN below to stop that.')+'</p></div>'+
     '<div class="field"><span class="lab">I am</span><div class="pick" id="sMe"></div></div>'+
-    '<div class="field"><label for="sMem">People on this trip (one per line, up to 10)</label><textarea class="input" id="sMem">'+esc(t.members.join('\n'))+'</textarea>'+
+    '<div class="field"><label for="sMem">Travelling together (one per line, up to 10)</label><textarea class="input" id="sMem">'+esc(t.members.join('\n'))+'</textarea>'+
     '<div id="sErr"></div><button class="btn soft" id="sSaveMem" style="margin-top:10px">Save people</button></div>'+
-    '<div class="field"><span class="lab">Trip PIN</span><div id="sPin"></div></div>'+
-    '<div class="field"><span class="lab">On your phone</span><p class="muted" style="margin:0 2px">To install the app, use Add to Home Screen while this trip is open. The app then opens straight to this trip. You\'ll enter the PIN and pick your name once more the first time.</p></div>'+
-    '<div class="field"><div class="stack"><button class="btn soft" id="sHome">All my trips</button><button class="btn soft" id="sForget">Remove from this phone</button><button class="btn danger" id="sDelTrip">Delete this trip</button></div>'+
-    '<p class="muted" style="margin:8px 2px 0">Remove from this phone forgets the PIN and trip here only. Use it on a borrowed or shared phone.</p></div>');
+    '<div class="field"><span class="lab">Journey PIN</span><div id="sPin"></div></div>'+
+    '<div class="field"><span class="lab">On your phone</span><p class="muted" style="margin:0 2px">To install the app, use Add to Home Screen while this journey is open. The app then opens straight to it. You\'ll enter the PIN and pick your name once more the first time.</p></div>'+
+    '<div class="field"><div class="stack"><button class="btn soft" id="sHome">All journeys</button><button class="btn soft" id="sForget">Remove from this phone</button><button class="btn danger" id="sDelTrip">Delete this journey</button></div>'+
+    '<p class="muted" style="margin:8px 2px 0">Remove from this phone forgets the PIN and journey here only. Use it on a borrowed or shared phone.</p></div>');
   $('sForget').onclick=function(){ forgetTrip(S.tripId); sessionStorage.setItem('splitit_flash','Removed from this phone'); location.href=location.pathname; };
   $('sDelTrip').onclick=openDeleteTrip;
   drawPinSettings();
   $('sMe').innerHTML=t.members.map(function(m){ return '<button class="opt" data-m="'+esc(m)+'" aria-pressed="'+(m===S.me)+'">'+av(m)+esc(m)+'</button>'; }).join('');
   Array.prototype.forEach.call($('sMe').children,function(b){ b.onclick=function(){ S.me=b.dataset.m; store('splitit_me_'+S.tripId,S.me); closeSheet(); render(); toast('Hi '+S.me); }; });
   $('sShare').onclick=function(){
-    if(navigator.share) navigator.share({title:t.name+' on Ara',text:'Add your expenses for '+t.name+' here:',url:shareUrl()}).catch(function(){});
+    if(navigator.share) navigator.share({title:t.name+' on Ara',text:'Join '+t.name+' on Ara:',url:shareUrl()}).catch(function(){});
     else copyLink();
   };
   $('sCopy').onclick=copyLink;
@@ -428,15 +428,15 @@ function openSettings(){
 function openDeleteTrip(){
   var t=S.data.trip;
   openSheet('<div class="head"><h3>Delete '+esc(t.name)+'?</h3><button class="close" aria-label="Close" data-close>✕</button></div>'+
-    '<p style="margin-top:0">This deletes the trip and all '+S.data.expenses.length+' expense'+(S.data.expenses.length===1?'':'s')+' for everyone. Settle up first if anyone still owes money.</p>'+
-    (t.hasPin?'<div class="field"><label for="dPin">Enter the trip PIN to confirm</label><input class="input" id="dPin" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="off" style="letter-spacing:.2em"></div>'
+    '<p style="margin-top:0">This permanently deletes the journey and all '+S.data.expenses.length+' expense'+(S.data.expenses.length===1?'':'s')+' for everyone. Settle up first if anyone still owes money.</p>'+
+    (t.hasPin?'<div class="field"><label for="dPin">Enter the journey PIN to confirm</label><input class="input" id="dPin" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="off" style="letter-spacing:.2em"></div>'
              :'<div class="field"><label for="dPin">Type DELETE to confirm</label><input class="input" id="dPin" autocomplete="off" autocapitalize="characters"></div>')+
-    '<div id="dErr"></div><div class="two" style="margin-top:16px"><button class="btn soft" data-close>Cancel</button><button class="btn danger" id="dGo">Delete trip</button></div>');
+    '<div id="dErr"></div><div class="two" style="margin-top:16px"><button class="btn soft" data-close>Cancel</button><button class="btn danger" id="dGo">Delete journey</button></div>');
   $('dGo').onclick=function(){
     var v=$('dPin').value.trim(), btn=this; btn.disabled=true; btn.textContent='Deleting…';
     call('deleteTrip',S.tripId,t.hasPin?v:'',t.hasPin?'':v.toUpperCase()).then(function(){
-      forgetTrip(S.tripId); sessionStorage.setItem('splitit_flash','Trip deleted'); location.href=location.pathname;
-    }).catch(function(e){ btn.disabled=false; btn.textContent='Delete trip'; $('dErr').innerHTML='<div class="err">'+esc(e.message.replace(/^PIN:\s*/,''))+'</div>'; });
+      forgetTrip(S.tripId); sessionStorage.setItem('splitit_flash','Journey deleted'); location.href=location.pathname;
+    }).catch(function(e){ btn.disabled=false; btn.textContent='Delete journey'; $('dErr').innerHTML='<div class="err">'+esc(e.message.replace(/^PIN:\s*/,''))+'</div>'; });
   };
 }
 function drawPinSettings(){

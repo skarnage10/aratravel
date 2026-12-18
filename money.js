@@ -1,7 +1,7 @@
 /* Ara: Expenses and Balances */
 function renderActivity(){
   var d=S.data, xs=d.expenses;
-  if(!xs.length){ $('body').innerHTML='<div class="empty"><b>No expenses yet</b>Tap + to add the first one. A receipt photo is quickest.</div>'; return; }
+  if(!xs.length){ $('body').innerHTML='<div class="empty"><b>No expenses yet</b>Tap + to add the first. A photo of the receipt is quickest.</div>'; return; }
   var present={}; xs.forEach(function(x){ present[x.category]=1; });
   var chips='<div class="chips" role="toolbar" aria-label="Filter by category"><button class="chip" data-f="all" aria-pressed="'+(S.filter==='all')+'">All</button>'+
     Object.keys(CATS).filter(function(k){return present[k];}).map(function(k){ return '<button class="chip" data-f="'+k+'" aria-pressed="'+(S.filter===k)+'">'+CATS[k].e+' '+CATS[k].l+'</button>'; }).join('')+'</div>';
@@ -75,14 +75,14 @@ function renderBalances(){
   }).join('')+'</div>';
   var pays=d.settlements.length?'<div class="rows">'+d.settlements.map(function(s,i){
     return '<div class="pay">'+av(s.from)+'<span class="arrow">→</span>'+av(s.to)+'<div class="mid"><button class="copyamt" data-c="'+s.cents+'" aria-label="Copy '+cents(s.cents)+'"><b>'+cents(s.cents)+'</b>'+COPY_ICON+'</button>'+esc(s.from===S.me?'You':s.from)+' pay'+(s.from===S.me?'':'s')+' '+esc(s.to===S.me?'you':s.to)+'</div><button class="btn sm soft" data-i="'+i+'">Mark paid</button></div>';
-  }).join('')+'</div>':'<div class="rows"><div class="empty" style="padding:24px"><b>Everyone\'s square</b>Nothing to settle right now.</div></div>';
+  }).join('')+'</div>':'<div class="rows"><div class="empty" style="padding:24px"><b>All settled</b>Nobody owes anything right now.</div></div>';
   var cats={}, total=0;
   d.expenses.forEach(function(x){ if(x.type!=='payment'){ cats[x.category]=(cats[x.category]||0)+x.baseCents; total+=x.baseCents; } });
   var ck=Object.keys(cats).sort(function(a,b){return cats[b]-cats[a];});
   var where=ck.length?'<h2>Where the money went</h2><div class="rows">'+ck.map(function(k){ var c=CATS[k]||CATS.other;
     return '<div class="cat"><span class="cico">'+c.e+'</span><span class="lbl">'+c.l+'</span><span class="v">'+cents(cats[k])+'</span><div class="meter"><i style="width:'+(cats[k]/total*100).toFixed(1)+'%"></i></div></div>'; }).join('')+'</div>':'';
   $('body').innerHTML='<h2 style="margin-top:4px">Settle up in '+d.settlements.length+' payment'+(d.settlements.length===1?'':'s')+'</h2>'+pays+
-    (d.settlements.length?'<p class="muted" style="margin:8px 4px 0">Tap an amount to copy it for your banking app.</p>':'')+'<h2>Balances</h2>'+bal+where;
+    (d.settlements.length?'<p class="muted" style="margin:8px 4px 0">Tap an amount to copy it for your banking app.</p>':'')+'<h2>Ledger</h2>'+bal+where;
   Array.prototype.forEach.call(document.querySelectorAll('.copyamt'),function(b){ b.onclick=function(){ var v=plainAmount(+b.dataset.c); copyText(v,'Copied '+v); }; });
   Array.prototype.forEach.call(document.querySelectorAll('.pay button[data-i]'),function(b){ b.onclick=function(){ markPaid(d.settlements[+b.dataset.i]); }; });
 }

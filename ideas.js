@@ -21,7 +21,7 @@ function linkLabel(u){ try{ var h=new URL(u).hostname.replace(/^www\./,''); retu
 function renderIdeas(){
   var d=S.data, ideas=d.ideas||[], F=S.ideaF;
   if(!ideas.length){
-    $('body').innerHTML='<div class="empty"><b>No ideas yet</b>Paste an Instagram or TikTok caption, a blog list, or a Google Maps link. The AI turns it into place cards the group can vote on.'+
+    $('body').innerHTML='<div class="empty"><b>Nothing curated yet</b>Paste a caption, a blog list or a Google Maps link. Ara turns it into places the group can vote on.'+
       '<div style="margin-top:18px"><button class="btn mango" id="eAdd">Add the first ideas</button></div></div>';
     $('eAdd').onclick=function(){ ensureUnlocked().then(openAddIdea).catch(noop); };
     return;
@@ -230,7 +230,7 @@ function openIdea(id){
   Array.prototype.forEach.call(document.querySelectorAll('.note .ix'),function(b){ b.onclick=function(){ var el=b.parentNode; f.removeNotes.push(+el.dataset.k); el.remove(); }; });
   if(x) $('dVote').onclick=function(){ closeSheet(); toggleVote(x.ideaId); };
   if(x) $('dDel').onclick=function(){ closeSheet(); removeIdea(x.ideaId); };
-  if(x) $('dPlan').onclick=function(){ if(!tripDays().length){ toast('Add your stays in the Plan tab first',4000); return; } openStop(x.ideaId); };
+  if(x) $('dPlan').onclick=function(){ if(!tripDays().length){ toast('Add your stays in Itinerary first',4000); return; } openStop(x.ideaId); };
   if(!x) setTimeout(function(){ $('dName').focus(); },300);
   $('dSave').onclick=function(){
     var body={ ideaId:x?x.ideaId:'', name:$('dName').value, city:$('dCity').value, neighbourhood:$('dArea').value, category:f.category,
