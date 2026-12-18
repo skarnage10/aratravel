@@ -14,7 +14,7 @@ function renderActivity(){
   }).join('');
   $('body').innerHTML=html;
   Array.prototype.forEach.call(document.querySelectorAll('.chip'),function(c){ c.onclick=function(){ S.filter=c.dataset.f; renderActivity(); }; });
-  Array.prototype.forEach.call(document.querySelectorAll('#body .swipe'),function(el){ bindSwipe(el); });
+  Array.prototype.forEach.call(document.querySelectorAll('#body .swipe'),function(el){ if(!/^tmp/.test(el.dataset.id)) bindSwipe(el); });
 }
 function rowHtml(x){
   return '<div class="swipe" data-id="'+esc(x.expenseId)+'"><div class="sw-bg" aria-hidden="true"><span class="sw-edit">✎ Edit</span><span class="sw-del">Delete</span></div>'+rowInner(x)+'</div>';
@@ -27,6 +27,9 @@ function rowInner(x){
       '<span class="r"><div class="amt">'+cents(x.baseCents)+'</div></span></button>';
   }
   var mine=myShare(x);
+  if(x._saving) return '<button class="row saving" data-id="'+esc(x.expenseId)+'"><span class="tile" style="background:'+cat.c+'">'+cat.e+'</span>'+
+    '<span class="mid"><div class="t">'+esc(x.description)+'</div><div class="s">'+(x.currency!==base()?money(x.amount,x.currency):cents(x.baseCents))+'</div></span>'+
+    '<span class="r"><div class="you">Saving…</div><div class="amt">'+(x.baseCents?cents(x.baseCents):'')+'</div></span></button>';
   var you=mine>0?'<div class="you pos">you lent '+cents(mine)+'</div>':mine<0?'<div class="you neg">you owe '+cents(-mine)+'</div>':'<div class="you">'+(x.split[S.me]!=null?'settled':'not involved')+'</div>';
   var sub=(x.paidBy===S.me?'You':esc(x.paidBy))+' paid '+(x.currency!==base()?money(x.amount,x.currency):cents(x.baseCents))+(x.items?', by item':'');
   return '<button class="row" data-id="'+esc(x.expenseId)+'"><span class="tile" style="background:'+cat.c+'">'+cat.e+'</span>'+
@@ -416,10 +419,24 @@ function save(){
   var body={expenseId:f.id,type:'expense',description:f.desc,amount:f.amount,currency:f.currency,date:f.date,rate:Number(f.rate)>0?f.rate:(f.currency!==base()&&FXV[fxKey(f)])||'',
     paidBy:f.paidBy,splitMode:f.mode,people:f.people,exact:exact,category:f.category||guessCat(f.desc)||'other',addedBy:S.me,
     items:f.mode==='items'?f.items.filter(function(i){ return Number(i.amount); }).map(function(i){ return {name:i.name||'Item',amount:Number(i.amount),people:i.people}; }):null};
-  btn.disabled=true; btn.textContent='Saving…';
+  // quick checks here, so the form can close at once; the server double-checks
+  var amt=Number(f.amount), problem=!(amt>0)?'Enter an amount above zero.':!f.paidBy?'Choose who paid.':
+    f.mode==='equal'&&!f.people.length?'Choose at least one person to split with.':'';
+  if(f.mode==='exact'&&!problem){ var sum=0; Object.keys(exact).forEach(function(k){ sum+=Number(exact[k])||0; }); if(Math.abs(sum-amt)>0.01) problem='The amounts add up to '+sum.toFixed(2)+', not '+amt.toFixed(2)+'.'; }
+  if(problem){ $('fErr').innerHTML='<div class="err">'+esc(problem)+'</div>'; return; }
+  var rate=f.currency===base()?1:(Number(body.rate)||null);
+  var local={ expenseId:f.id||('tmp'+Math.random().toString(36).slice(2)), type:'expense', date:f.date, description:f.desc||'Expense', amount:amt, currency:f.currency,
+    rate:rate||0, baseCents:rate?Math.round(amt*rate*100):0, paidBy:f.paidBy, split:{}, category:body.category, _saving:true };
+  var prev=f.id?S.data.expenses.filter(function(x){ return x.expenseId===f.id; })[0]:null;
+  S.data.expenses=S.data.expenses.filter(function(x){ return x.expenseId!==local.expenseId; }); S.data.expenses.unshift(local);
+  closeSheet(); S.tab='activity'; S.filter='all'; render();
   write(function(p){ return call('saveExpense',S.tripId,body,p); }).then(function(d){
-    setData(d); closeSheet(); S.tab='activity'; S.filter='all'; render(); toast(f.id?'Changes saved':'Expense saved');
-  }).catch(function(e){ btn.disabled=false; if(e.cancelled){ btn.textContent=f.id?'Save changes':'Save expense'; return; } btn.textContent=f.id?'Save changes':'Save expense'; $('fErr').innerHTML='<div class="err">'+esc(e.message)+'</div>'; });
+    setData(d); toast(f.id?'Changes saved':'Expense saved');
+  }).catch(function(e){
+    S.data.expenses=S.data.expenses.filter(function(x){ return x!==local; }); if(prev) S.data.expenses.unshift(prev); render();
+    if(e.cancelled) return;
+    toastAction('Not saved: '+e.message,'Fix',function(){ openForm(prev,{description:body.description,amount:body.amount,currency:body.currency,date:body.date,paidBy:body.paidBy,people:body.people,category:body.category}); });
+  });
 }
 function del(id){ closeSheet(); removeExpense(id); }
 

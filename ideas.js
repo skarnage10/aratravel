@@ -8,7 +8,7 @@ var TOD = {morning:'Morning', lunch:'Lunch', afternoon:'Afternoon', dinner:'Dinn
 
 function tripCities(){ // stay cities in trip order, then any other cities ideas mention
   var out=[], seen={};
-  function add(c){ var k=String(c||'').trim().toLowerCase(); if(k&&!seen[k]){ seen[k]=1; out.push(String(c).trim()); } }
+  function add(c){ var k=normCityC(c); if(k&&!seen[k]){ seen[k]=1; out.push(String(c).trim()); } }
   (S.data.stays||[]).forEach(function(s){ add(s.city); });
   (S.data.ideas||[]).forEach(function(i){ add(i.city); });
   return out;
@@ -64,7 +64,7 @@ function ideaCard(i){
     '<div class="idea sw-fg'+(i._saving?' saving':'')+'" data-id="'+esc(i.ideaId)+'">'+
     '<button class="ibody"><span class="tile" style="background:'+c.c+'">'+c.e+'</span><span class="mid">'+
       '<span class="t">'+esc(i.name)+'</span><span class="s">'+esc(where||'Add a city')+'</span>'+
-      '<span class="tags">'+(i._saving?'<span class="tag wait">Saving…</span>':'')+'<span class="tag">'+esc(TOD[i.timeOfDay]||'Any time')+'</span>'+(i.rainy?'<span class="tag">☔ Rainy-day</span>':'')+(i.dayDate?'<span class="tag on">'+esc(fmtDay(i.dayDate,{weekday:'short',day:'numeric',month:'short'}))+(i.time?' '+esc(niceTime(i.time)):'')+'</span>':'')+'</span></span></button>'+
+      '<span class="tags">'+(i._saving?'<span class="tag wait">Saving…</span>':'')+(noStay(i.city)?'<span class="tag wait">No stay in '+esc(i.city||'any city')+'</span>':'')+'<span class="tag">'+esc(TOD[i.timeOfDay]||'Any time')+'</span>'+(i.rainy?'<span class="tag">☔ Rainy-day</span>':'')+(i.dayDate?'<span class="tag on">'+esc(fmtDay(i.dayDate,{weekday:'short',day:'numeric',month:'short'}))+(i.time?' '+esc(niceTime(i.time)):'')+'</span>':'')+'</span></span></button>'+
     '<button class="vote" aria-pressed="'+mine+'" aria-label="'+(mine?'Remove your vote':'Vote')+' for '+esc(i.name)+'">'+
       '<span class="heart" aria-hidden="true">'+(mine?'♥':'♡')+'</span><b>'+i.voters.length+'</b><span class="faces">'+faces+'</span></button></div></div>';
 }
@@ -163,7 +163,7 @@ function openPicker(cards){
           '<span class="s">'+esc([c.neighbourhood,c.city].filter(Boolean).join(', ')||'No city yet')+', '+esc((TOD[c.timeOfDay]||'Any time').toLowerCase())+'</span>'+
           (c.sameAs?'<span class="dup">Already in ideas as '+esc(c.sameAsName)+'. Your vote will be added.</span>':'')+
           (!c.city?'<span class="dup">Add a city so it shows up in the right place.</span>':'')+
-          '<span class="pedit hidden"><input class="input" data-f="name" value="'+esc(c.name)+'" aria-label="Name"><input class="input" data-f="city" list="cityList" value="'+esc(c.city)+'" placeholder="City" aria-label="City">'+
+          '<span class="pedit hidden"><input class="input" data-f="name" value="'+esc(c.name)+'" aria-label="Name">'+cityField('pc'+k,c.city,cities,'City').replace('id="pc'+k+'"','id="pc'+k+'" data-f="city" aria-label="City"')+''+
           '<input class="input" data-f="neighbourhood" value="'+esc(c.neighbourhood)+'" placeholder="Neighbourhood" aria-label="Neighbourhood"></span></span>'+
           '<button class="btn sm soft pe">Edit</button></div>';
       }).join('')+'</div>'+
@@ -174,6 +174,7 @@ function openPicker(cards){
       el.querySelector('.pe').onclick=function(){ el.querySelector('.pedit').classList.toggle('hidden'); };
       Array.prototype.forEach.call(el.querySelectorAll('.pedit input'),function(inp){ inp.oninput=function(){ c[inp.dataset.f]=inp.value; c.sameAs=''; }; });
     });
+    bindCityFields($('sheet'));
     $('pkGo').onclick=function(){
       var chosen=cards.filter(function(c){ return c.pick; }); if(!chosen.length) return;
       // show them straight away; the server confirms in the background
@@ -184,7 +185,7 @@ function openPicker(cards){
           (r.merged.length?'Your vote was added to '+(r.merged.length===1?r.merged[0]:r.merged.length+' existing places'):'');
         toastAction(msg||'Nothing new to add','Undo',function(){
           write(function(p){ return call('undoIdeas',S.tripId,r.batch,S.me,p); }).then(function(d){ mergeData(d); render(); toast('Undone'); }).catch(function(e){ if(!e.cancelled) toast(e.message,5000); });
-        },7000);
+        });
       }).catch(function(e){ clearPending(); if(!e.cancelled) toast('Couldn\'t add: '+e.message,6000); });
     };
   }
@@ -204,7 +205,7 @@ function openIdea(id){
       '<span class="muted">'+(x.voters.length?esc(x.voters.join(', '))+' voted':'No votes yet')+(x.addedBy?'. Added by '+esc(x.addedBy):'')+'</span></div>':'')+
     '<datalist id="cityList">'+cities.map(function(c){ return '<option value="'+esc(c)+'">'; }).join('')+'</datalist>'+
     '<div class="field"><label for="dName">Place</label><input class="input" id="dName" value="'+esc(f.name)+'" placeholder="e.g. Tsukiji Outer Market" autocomplete="off"></div>'+
-    '<div class="two"><div class="field"><label for="dCity">City</label><input class="input" id="dCity" list="cityList" value="'+esc(f.city)+'" autocomplete="off"></div>'+
+    '<div class="two"><div class="field"><label for="dCity">City</label>'+cityField('dCity',f.city,cities)+'</div>'+
     '<div class="field"><label for="dArea">Neighbourhood</label><input class="input" id="dArea" value="'+esc(f.neighbourhood)+'" autocomplete="off"></div></div>'+
     '<div class="field"><span class="lab">Category</span><div class="pick" id="dCat"></div></div>'+
     '<div class="field"><span class="lab">Best time</span><div class="pick" id="dTod"></div></div>'+
@@ -224,7 +225,7 @@ function openIdea(id){
     Array.prototype.forEach.call($('dCat').children,function(b){ b.onclick=function(){ f.category=b.dataset.k; drawPick(); }; });
     Array.prototype.forEach.call($('dTod').children,function(b){ b.onclick=function(){ f.timeOfDay=b.dataset.k; drawPick(); }; });
   }
-  drawPick();
+  drawPick(); bindCityFields($('sheet'));
   $('dRain').onclick=function(){ f.rainy=!f.rainy; this.setAttribute('aria-pressed',String(f.rainy)); };
   Array.prototype.forEach.call(document.querySelectorAll('.note .ix'),function(b){ b.onclick=function(){ var el=b.parentNode; f.removeNotes.push(+el.dataset.k); el.remove(); }; });
   if(x) $('dVote').onclick=function(){ closeSheet(); toggleVote(x.ideaId); };
@@ -243,7 +244,7 @@ function openIdea(id){
     write(function(p){ return call('saveIdea',S.tripId,body,S.me,p); }).then(function(r){
       mergeData(r.data); render();
       if(r.merged) toastAction('Already in ideas. Your vote was added to '+r.merged,'Undo',function(){
-        write(function(p){ return call('undoIdeas',S.tripId,r.batch,S.me,p); }).then(function(d){ mergeData(d); render(); }).catch(noop); },7000);
+        write(function(p){ return call('undoIdeas',S.tripId,r.batch,S.me,p); }).then(function(d){ mergeData(d); render(); }).catch(noop); });
       else toast(x?'Saved':'Added');
     }).catch(function(e){ clearPending(); loadTrip(); if(!e.cancelled) toast('Couldn\'t save: '+e.message,6000); });
   };
@@ -283,3 +284,6 @@ function ideaMenu(id){
     edit:function(){ ensureUnlocked().then(function(){ openIdea(id); }).catch(noop); },
     del:function(){ ensureUnlocked().then(function(){ removeIdea(id); }).catch(noop); } });
 }
+
+/* An idea whose city matches none of the stays can't be planned: say so on the card. */
+function noStay(city){ var st=S.data.stays||[]; return st.length&&!st.some(function(s){ return normCityC(s.city)===normCityC(city)&&normCityC(city); }); }

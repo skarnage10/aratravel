@@ -44,11 +44,13 @@ function openStayForm(s){
   var from=s?s.fromDate:(last?last.toDate:today()), to=s?s.toDate:addDays(from,2);
   var cities=tripCities();
   openSheet('<div class="head"><h3>'+(s?'Edit stay':'Add a stay')+'</h3><button class="close" aria-label="Close" data-close>✕</button></div>'+
-    '<datalist id="cityList">'+cities.map(function(c){ return '<option value="'+esc(c)+'">'; }).join('')+'</datalist>'+
-    '<div class="field" style="margin-top:0"><label for="yCity">City or base</label><input class="input" id="yCity" list="cityList" value="'+esc(s?s.city:'')+'" placeholder="e.g. Tokyo" autocomplete="off"></div>'+
+    '<div class="field" style="margin-top:0"><label for="yCity">City or base</label>'+cityField('yCity',s?s.city:'',cities)+'</div>'+
     '<div class="two"><div class="field"><label for="yFrom">Arrive</label><input class="input" id="yFrom" type="date" value="'+esc(from)+'"></div>'+
     '<div class="field"><label for="yTo">Leave</label><input class="input" id="yTo" type="date" value="'+esc(to)+'"></div></div>'+
     '<p class="muted" id="yNights" style="margin:6px 2px 0"></p>'+
+    '<div class="two"><div class="field"><label for="yArrT">Arrive around</label><input class="input" id="yArrT" type="time" value="'+esc(s&&s.arriveTime||'')+'" placeholder="14:00"></div>'+
+    '<div class="field"><label for="yLeaveT">Leave around</label><input class="input" id="yLeaveT" type="time" value="'+esc(s&&s.leaveTime||'')+'" placeholder="11:00"></div></div>'+
+    '<p class="muted" style="margin:6px 2px 0">Used to plan your first day here (default 14:00) and the trip\'s last day (default 11:00).</p>'+
     '<div class="field"><label for="yHotel">Hotel or place you\'re staying</label><div class="row2"><input class="input" id="yHotel" value="'+esc(s?s.hotel:'')+'" placeholder="e.g. Park Hyatt Tokyo" autocomplete="off">'+
       '<button class="btn sm" id="yFind">Find area</button></div></div>'+
     '<p class="muted" id="yHint" style="margin:6px 2px 0">Leave the area blank and it\'s looked up for you after you save. Or tap Find area now.</p>'+
@@ -63,8 +65,8 @@ function openStayForm(s){
     m.classList.toggle('hidden',!$('yHotel').value&&!$('yCity').value);
   }
   ['yFrom','yTo','yHotel','yArea','yAddr','yCity'].forEach(function(k){ $(k).oninput=refresh; $(k).onchange=refresh; });
-  refresh();
-  if(!s) setTimeout(function(){ $('yCity').focus(); },300);
+  refresh(); bindCityFields($('sheet'));
+  if(!s&&!$('yCity_s')) setTimeout(function(){ $('yCity').focus(); },300);
   $('yFind').onclick=function(){
     var h=$('yHotel').value.trim(); if(!h){ $('yHint').textContent='Enter the hotel name first.'; return; }
     var btn=this; btn.disabled=true; btn.textContent='Finding…'; $('yHint').textContent='Asking the AI…';
@@ -77,7 +79,7 @@ function openStayForm(s){
   };
   if(s) $('yDel').onclick=function(){ closeSheet(); removeStay(s.stayId); };
   $('ySave').onclick=function(){
-    var body={ stayId:s?s.stayId:'', city:$('yCity').value, fromDate:$('yFrom').value, toDate:$('yTo').value, hotel:$('yHotel').value, neighbourhood:$('yArea').value, address:$('yAddr').value };
+    var body={ stayId:s?s.stayId:'', city:$('yCity').value, fromDate:$('yFrom').value, toDate:$('yTo').value, hotel:$('yHotel').value, neighbourhood:$('yArea').value, address:$('yAddr').value, arriveTime:$('yArrT').value, leaveTime:$('yLeaveT').value };
     var err=!body.city.trim()?'Enter the city or base.':!body.fromDate||!body.toDate?'Choose the arrival and leaving dates.':body.toDate<body.fromDate?'The leaving date is before the arrival date.':'';
     if(err){ $('yErr').innerHTML='<div class="err">'+err+'</div>'; return; }
     closeSheet(); saveStayInBackground(body,s);
@@ -86,7 +88,7 @@ function openStayForm(s){
 
 /* Show the stay at once; save it, then (if needed) look up the hotel's area, all in the background. */
 function saveStayInBackground(body,old){
-  var local=Object.assign({},body,{ city:body.city.trim(), hotel:body.hotel.trim(), _saving:true });
+  var local=Object.assign({lockedDays:old?old.lockedDays:[]},body,{ city:body.city.trim(), hotel:body.hotel.trim(), _saving:true });
   if(!old) local.stayId='tmp'+Math.random().toString(36).slice(2);
   S.data.stays=(S.data.stays||[]).filter(function(x){ return !old||x.stayId!==old.stayId; }).concat([local])
     .sort(function(a,b){ return a.fromDate<b.fromDate?-1:a.fromDate>b.fromDate?1:0; });
@@ -121,8 +123,7 @@ function removeStay(id){
 /* =========================================================
    DAYS: the day-by-day plan
    ========================================================= */
-var SLOT_RANK={morning:0,lunch:1,afternoon:2,dinner:3,night:4};
-var SLOT_START={morning:570,lunch:750,afternoon:870,dinner:1140,night:1260};
+var DAY_SLOTS=[{t:540,g:'morning'},{t:630,g:'morning'},{t:720,g:'lunch',meal:1},{t:840,g:'afternoon'},{t:930,g:'afternoon'},{t:1020,g:'afternoon'},{t:1140,g:'dinner',meal:1},{t:1260,g:'night'},{t:1350,g:'night'}];
 var ANY_SLOT={cafe:'morning',food:'lunch',sightseeing:'morning',shopping:'afternoon',nightlife:'night',activity:'afternoon',other:'afternoon'};
 function hhmm(m){ m=Math.max(0,Math.min(m,23*60+30)); return ('0'+Math.floor(m/60)).slice(-2)+':'+('0'+(m%60)).slice(-2); }
 function toMin(t){ var m=String(t||'').match(/^(\d{1,2}):(\d{2})/); return m?(+m[1])*60+(+m[2]):null; }
@@ -137,12 +138,22 @@ function tripDays(){
     stays.forEach(function(s){ if(s.fromDate<=d&&d<s.toDate) st=s; });
     if(!st){ stays.forEach(function(s){ if(s.toDate<=d) st=s; }); gap=d!==end; }
     if(!st) st=stays[0];
-    out.push({ date:d, stay:st, city:st.city, kind:d===end?'leave':d===st.fromDate?'arrive':'full', gap:gap, locked:(st.lockedDays||[]).indexOf(d)>=0 });
+    out.push({ date:d, stay:st, city:st.city, kind:d===end?'leave':d===st.fromDate?'arrive':'full', gap:gap, locked:(st.lockedDays||[]).indexOf(d)>=0, arriveTime:st.arriveTime, leaveTime:st.leaveTime });
   }
   return out;
 }
 function dayStops(date){ return (S.data.ideas||[]).filter(function(i){ return i.dayDate===date; }).sort(function(a,b){ return (toMin(a.time)||0)-(toMin(b.time)||0)||a.order-b.order; }); }
-function sameCityC(a,b){ return String(a||'').trim().toLowerCase()===String(b||'').trim().toLowerCase(); }
+function sameCityC(a,b){ return normCityC(a)===normCityC(b)&&!!normCityC(a); }
+/* show "Lunch" / "Dinner" in the day when no food place is planned at 12:00 / 19:00 */
+function withMeals(stops,d){
+  var w=dayWindow(d), out=stops.slice();
+  [[720,'Lunch, nothing planned'],[1140,'Dinner, nothing planned']].forEach(function(m){
+    if(m[0]<w.start||m[0]>w.end) return;
+    if(stops.some(function(s){ var t=toMin(s.time); return t!==null&&Math.abs(t-m[0])<=60; })) return;
+    out.push({_meal:m[1],time:hhmm(m[0])});
+  });
+  return out.sort(function(a,b){ return (toMin(a.time)||0)-(toMin(b.time)||0); });
+}
 function minVotes(){ return store('splitit_unvoted_'+S.tripId)==='1'?0:1; }
 
 function planSwitch(){
@@ -173,13 +184,18 @@ function renderDays(){
     html+='<div class="cityhead"><div><h2>'+esc(b.city)+'</h2><span class="muted">'+esc(fmtDay(b.days[0].date))+' to '+esc(fmtDay(b.days[b.days.length-1].date))+
       (waiting?', '+waiting+' idea'+(waiting===1?'':'s')+' not planned yet':'')+'</span></div>'+
       '<button class="btn sm '+(planned?'soft':'mango')+'" data-build="'+bi+'">'+(planned?'Rebuild':'Build days')+'</button></div>';
+    var notPlanned=(S.data.ideas||[]).filter(function(i){ return sameCityC(i.city,b.city)&&!i.dayDate&&i.voters.length>=mv; });
+    if(planned&&notPlanned.length) html+='<details class="notplanned"><summary>'+notPlanned.length+' voted idea'+(notPlanned.length===1?'':'s')+' not planned (days are full)</summary>'+
+      notPlanned.map(function(i){ return '<button class="addrow" data-np="'+esc(i.ideaId)+'"><span class="mid"><span class="t">'+esc(i.name)+'</span><span class="s">'+i.voters.length+' vote'+(i.voters.length===1?'':'s')+'. Tap to put it on a day</span></span><span class="plus">+</span></button>'; }).join('')+'</details>';
     b.days.forEach(function(d){
       n++;
       var stops=dayStops(d.date), st=d.stay;
       var label=d.kind==='arrive'?'Arrive':d.kind==='leave'?'Leave':'Day '+n;
       html+='<div class="dayc'+(d.locked?' locked':'')+'" data-date="'+d.date+'"><div class="dayh"><span><b>'+esc(fmtDay(d.date,{weekday:'short',day:'numeric',month:'short'}))+'</b><small>'+label+(d.gap?', no stay booked':'')+'</small></span>'+
         '<button class="lockb" data-lock="'+d.date+'" aria-pressed="'+d.locked+'" aria-label="'+(d.locked?'Unlock':'Lock')+' this day">'+(d.locked?'🔒 Locked':'🔓')+'</button></div>'+
-        (stops.length?'<div class="stops">'+stops.map(function(i,k){
+        (stops.length?'<div class="stops">'+withMeals(stops,d).map(function(i,k){
+          if(i._meal) return '<div class="meal"><span class="stime">'+esc(niceTime(i.time))+'</span><span>'+i._meal+'</span></div>';
+          k=stops.indexOf(i);
           var c=IDEA_CATS[i.category]||IDEA_CATS.other;
           return '<div class="stop" data-id="'+esc(i.ideaId)+'"><button class="sbody"><span class="stime">'+esc(niceTime(i.time))+'</span>'+
             '<span class="tile sm" style="background:'+c.c+'">'+c.e+'</span><span class="mid"><span class="t">'+esc(i.name)+(i.pinned?' <span class="pin" title="Kept here when rebuilding">📌</span>':'')+'</span>'+
@@ -193,6 +209,7 @@ function renderDays(){
   });
   $('body').innerHTML=html;
   bindPlanSwitch();
+  Array.prototype.forEach.call(document.querySelectorAll('[data-np]'),function(b){ b.onclick=function(){ ensureUnlocked().then(function(){ openStop(b.dataset.np); }).catch(noop); }; });
   $('incl').onclick=function(){ store('splitit_unvoted_'+S.tripId,minVotes()===1?'1':'0'); renderDays(); };
   Array.prototype.forEach.call(document.querySelectorAll('[data-build]'),function(b){ b.onclick=function(){ var bl=blocks[+b.dataset.build]; ensureUnlocked().then(function(){ buildCity(bl.city); }).catch(noop); }; });
   Array.prototype.forEach.call(document.querySelectorAll('[data-lock]'),function(b){ b.onclick=function(){ ensureUnlocked().then(function(){ toggleLock(b.dataset.lock); }).catch(noop); }; });
@@ -222,10 +239,10 @@ function buildCity(city){
   write(function(p){ return call('buildDays',S.tripId,city,{includeUnvoted:minVotes()===0},p); }).then(function(r){
     if(S.busyToken!==token) return;
     closeSheet(); mergeData(r.data); S.tab='plan'; S.planView='days'; render();
-    var msg='Planned '+r.placed+' stop'+(r.placed===1?'':'s')+' in '+city+(r.left?'. '+r.left+' didn\'t fit':'')+(r.usedAI?'':' (AI busy, grouped by neighbourhood)');
+    var msg='Planned '+r.placed+' stop'+(r.placed===1?'':'s')+' in '+city+(r.left?'. '+r.left+' didn\'t fit, see the list':'')+(r.usedAI?'':' (AI busy, grouped by neighbourhood)');
     toastAction(msg,'Undo',function(){
       write(function(p){ return call('setSchedule',S.tripId,snapshot,p); }).then(function(d){ mergeData(d); render(); toast('Plan restored'); }).catch(function(e){ if(!e.cancelled) toast(e.message,5000); });
-    },8000);
+    });
   }).catch(function(e){
     if(S.busyToken!==token) return; if(e.cancelled) return closeSheet();
     openSheet('<div class="head"><h3>Couldn\'t build the days</h3><button class="close" aria-label="Close" data-close>✕</button></div><div class="err" style="margin-top:0">'+esc(e.message)+'</div>');
@@ -251,14 +268,27 @@ function moveStop(id,dir){
   var o=list[j], t=i.time; // swap places and times; both are now kept where you put them
   saveSchedule([{ideaId:i.ideaId,dayDate:i.dayDate,time:o.time,order:o.order,pinned:true},{ideaId:o.ideaId,dayDate:o.dayDate,time:t,order:i.order,pinned:true}]);
 }
+function dayWindow(d){ // same rule as the server
+  var s=8*60+30, e=23*60+59;
+  if(d.kind==='arrive') s=Math.max(s,(toMin(d.arriveTime)!==null?toMin(d.arriveTime):14*60)+60);
+  if(d.kind==='leave') e=(toMin(d.leaveTime)!==null?toMin(d.leaveTime):11*60)-30;
+  return {start:s,end:e};
+}
+function slotPrefs(it){
+  var tod=it.timeOfDay, cat=it.category;
+  if(cat==='food'){ if(tod==='morning') return ['morning']; if(tod==='afternoon') return ['afternoon','lunch']; if(tod==='dinner'||tod==='night') return ['dinner','lunch']; return ['lunch','dinner']; }
+  if(cat==='nightlife') return ['night'];
+  var first={morning:'morning',afternoon:'afternoon',night:'night'}[tod]||ANY_SLOT[cat]||'afternoon';
+  return [first].concat(['morning','afternoon','night'].filter(function(g){ return g!==first; }));
+}
+/* the first free proper slot (lunch 12:00 / dinner 19:00 for food) that suits this place */
 function suggestTime(date,idea){
-  var d=tripDays().filter(function(x){ return x.date===date; })[0]||{kind:'full'};
-  var slot=SLOT_RANK.hasOwnProperty(idea.timeOfDay)?idea.timeOfDay:(ANY_SLOT[idea.category]||'afternoon');
-  if(d.kind==='arrive'&&(slot==='morning'||slot==='lunch')) slot='afternoon';
-  if(d.kind==='leave'&&slot!=='morning'&&slot!=='lunch') slot='morning';
-  var t=SLOT_START[slot], taken=dayStops(date).filter(function(x){ return x.ideaId!==idea.ideaId; }).map(function(x){ return toMin(x.time); });
-  while(taken.some(function(m){ return Math.abs(m-t)<60; })&&t<23*60) t+=90;
-  return hhmm(t);
+  var d=tripDays().filter(function(x){ return x.date===date; })[0]||{kind:'full'}, w=dayWindow(d);
+  var taken=dayStops(date).filter(function(x){ return x.ideaId!==idea.ideaId; }).map(function(x){ return toMin(x.time); });
+  var free=DAY_SLOTS.filter(function(s){ return s.t>=w.start&&s.t<=w.end&&!taken.some(function(m){ return Math.abs(m-s.t)<45; }); });
+  var g=slotPrefs(idea);
+  for(var k=0;k<g.length;k++){ var s=free.filter(function(x){ return x.g===g[k]&&(!x.meal||idea.category==='food'); })[0]; if(s) return hhmm(s.t); }
+  var any=free.filter(function(x){ return !x.meal; })[0]; return hhmm(any?any.t:Math.max(w.start,540));
 }
 function toggleLock(date){
   var d=tripDays().filter(function(x){ return x.date===date; })[0]; if(!d) return;

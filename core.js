@@ -47,11 +47,11 @@ function dayLabel(d){
   var dt=new Date(d+'T12:00:00'); return dt.toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short'});
 }
 function guessCat(text){ for(var i=0;i<GUESS.length;i++) if(GUESS[i][0].test(text)) return GUESS[i][1]; return null; }
-var toastT; function toast(m,ms){ var t=$('toast'); t.classList.remove('act'); t.textContent=m; t.classList.add('on'); clearTimeout(toastT); toastT=setTimeout(function(){t.classList.remove('on');},ms||2800); }
+var toastT; function toast(m,ms){ var t=$('toast'); t.classList.remove('act'); t.textContent=m; t.classList.add('on'); clearTimeout(toastT); toastT=setTimeout(function(){t.classList.remove('on');},Math.min(ms||1800,3500)); }
 function toastAction(m,label,fn,ms){
   var t=$('toast'); t.innerHTML='<span>'+esc(m)+'</span><button class="undo">'+esc(label)+'</button>'; t.classList.add('on','act');
   t.querySelector('.undo').onclick=function(){ clearTimeout(toastT); t.classList.remove('on','act'); fn(); };
-  clearTimeout(toastT); toastT=setTimeout(function(){ t.classList.remove('on','act'); },ms||6000);
+  clearTimeout(toastT); toastT=setTimeout(function(){ t.classList.remove('on','act'); },4500);
 }
 
 /* ---------- API ---------- */
@@ -67,7 +67,9 @@ function call(action){
       throw e; })
     .then(function(v){ return v; },function(e){ if(/^Unknown action/.test(e.message)) throw new Error(OUTDATED); throw e; });
 }
-var NEED_SERVER=8;
+var NEED_SERVER=9;
+/* tap a message to close it */
+document.addEventListener('click',function(e){ var t=$('toast'); if(t&&e.target===t){ clearTimeout(toastT); t.classList.remove('on','act'); } });
 var OUTDATED='The server is running an old version of Code.gs. In Apps Script click Deploy, Manage deployments, the pencil icon, Version: New version, then Deploy.';
 function outdatedBar(){ return '<button class="lockbar warnbar" id="oldsrv"><span aria-hidden="true">⚠️</span><span>Server needs updating. Some features won\'t work.</span><b>How?</b></button>'; }
 function bindOutdated(){ if($('oldsrv')) $('oldsrv').onclick=function(){ toast(OUTDATED,9000); }; }
@@ -179,6 +181,27 @@ function openItemMenu(o){ // o = { tile, title, sub, edit(), del(), delLabel }
   $('imDel').onclick=function(){ closeSheet(); o.del(); };
 }
 function swipeHint(){ return store('splitit_swiped')?'':'<p class="swipehint">Swipe left to delete, right to edit, or press and hold for options.</p>'; }
+
+/* ---------- city picker (stops spelling differences between stays and ideas) ---------- */
+function normCityC(c){ return String(c||'').split(',')[0].toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\b(city|prefecture|province|metropolis|shi|town)\b/g,' ').replace(/[^a-z0-9\u00c0-\uffff]+/g,' ').trim(); }
+/* A dropdown of known cities plus "New city…". The text box with the given id always holds the chosen city. */
+function cityField(id,value,list,ph){
+  var has=list.some(function(c){ return normCityC(c)===normCityC(value); });
+  var opts=list.map(function(c){ return '<option'+(normCityC(c)===normCityC(value)&&value?' selected':'')+'>'+esc(c)+'</option>'; }).join('');
+  if(!list.length) return '<input class="input" id="'+id+'" value="'+esc(value||'')+'" placeholder="'+esc(ph||'e.g. Tokyo')+'" autocomplete="off">';
+  return '<select class="input" id="'+id+'_s" data-cityfor="'+id+'">'+(value?'':'<option value="" selected disabled>Choose a city</option>')+opts+'<option value="__new"'+(value&&!has?' selected':'')+'>New city…</option></select>'+
+    '<input class="input'+(value&&!has?'':' hidden')+'" id="'+id+'" value="'+esc(value&&has?list.filter(function(c){ return normCityC(c)===normCityC(value); })[0]:(value||''))+'" placeholder="'+esc(ph||'Type the city')+'" autocomplete="off" style="margin-top:6px">';
+}
+function bindCityFields(root){
+  Array.prototype.forEach.call((root||document).querySelectorAll('[data-cityfor]'),function(sel){
+    var inp=$(sel.dataset.cityfor);
+    sel.onchange=function(){
+      if(sel.value==='__new'){ inp.classList.remove('hidden'); inp.value=''; inp.focus(); }
+      else { inp.classList.add('hidden'); inp.value=sel.value; }
+      if(inp.oninput) inp.oninput(); if(inp.onchange) inp.onchange();
+    };
+  });
+}
 
 /* ---------- sheets (pop-up panels) ---------- */
 function openSheet(html){
