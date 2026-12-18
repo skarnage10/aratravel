@@ -3,18 +3,18 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Ara</title>
-<meta name="theme-color" content="#F7F5F0">
+<title>Split-it</title>
+<meta name="theme-color" content="#F8FAFC">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="Ara">
+<meta name="apple-mobile-web-app-title" content="Split-it">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Inter:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' blob:; connect-src https://script.google.com https://script.googleusercontent.com; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <script src="config.js"></script>
@@ -543,6 +543,115 @@ h2.small{font-size:21px;margin:22px 4px 8px}
 /* iPhones zoom in on any text box under 16px and stay zoomed: keep every box at 16px or more */
 .input,input,select,textarea{font-size:16px}
 .pedit .input{font-size:16px}
+
+/* =========================================================
+   SPLIT-IT brand layer (v15): Obsidian, Crisp White & Deep Emerald.
+   Plus Jakarta Sans for display, Inter for UI, Inter tabular figures for money.
+   (Replaces the Ara layer above: later rules win.)
+   ========================================================= */
+:root{
+  --ink:#0F172A; --ink-2:#334155; --paper:#F8FAFC; --card:#FFFFFF; --line:#E2E8F0; --muted:#64748B;
+  --mango:#047857; --mango-deep:#B45309; --forest:#064E3B;
+  --pos:#047857; --pos-bright:#10B981; --neg:#D97706;
+  --tint:#F1F5F9; --emerald-tint:#ECFDF5; --amber-tint:#FFFBEB; --clay-tint:#FFFBEB; --champagne:#047857;
+  --display:'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --body:'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --num:'Inter', system-ui, sans-serif;
+  --r-lg:16px; --r-md:12px;
+}
+html,body{font:15px/1.5 var(--body);font-feature-settings:'cv11','ss01'}
+:focus-visible{outline:2px solid var(--mango)}
+
+/* wordmark: Split/it */
+.wm{display:inline-block;height:auto;font:800 22px/1 var(--display);letter-spacing:-.03em;color:var(--ink)}
+.wm i{font-style:normal;color:var(--mango);margin:0 .04em}
+.wordmark{line-height:1}
+.wordmark span.wm{color:var(--ink)}
+
+/* headings: Plus Jakarta Sans, tight */
+h2{font:700 20px/1.2 var(--display);letter-spacing:-.02em}
+h2.small{font-size:17px}
+.sheet h3,.sheet .head h3{font:700 21px/1.2 var(--display);letter-spacing:-.02em}
+.hero-h{font:800 42px/1.05 var(--display);letter-spacing:-.025em}
+.hero-p{max-width:32ch}
+.empty b{font:700 19px/1.25 var(--display);letter-spacing:-.02em}
+.gate h1{font:800 28px/1.15 var(--display);letter-spacing:-.02em}
+.pinbox h3{font:700 21px/1.2 var(--display);letter-spacing:-.02em}
+.menuhead b{font:700 19px/1.2 var(--display);letter-spacing:-.02em}
+.cover h1{font:800 30px/1.1 var(--display);letter-spacing:-.02em}
+.cityh{font:700 17px/1.2 var(--display);letter-spacing:-.02em}
+.unrow b{font:700 19px/1.2 var(--display);letter-spacing:-.02em}
+.idea .vb,.pick .vb{font:400 14px/1.4 var(--body);font-style:normal;color:var(--ink-2)}
+.idea .t,.row .t,.stop .t,.stay .t{font-weight:600}
+.row .amt,.bal .who span:last-child,.pay .mid b,.cat .v,.splitrow .share,.pp b,.vote b,.ticket .stub .big,.timer,.stime,.amountbox input,.pininput{font-family:var(--num);font-variant-numeric:tabular-nums}
+.amountbox input{font-weight:600}
+.pininput{font-weight:600}
+
+/* icons and tiles */
+.tile{background:var(--tint)!important;color:var(--mango)}
+.opt .em{background:var(--tint)!important;color:var(--mango)}
+.cat .cico,.way .e{color:var(--mango)}
+.way.primary .e{color:#A7F3D0}
+.gate .lock{background:var(--forest);color:#fff}
+
+/* trip header card: Forest Slate */
+.ticket,.triphead{background:var(--forest)}
+.ticket .code,.triphead .code{font:800 34px/1 var(--display);letter-spacing:-.02em;color:#fff}
+.triphead .code{font-size:20px}
+.tripcard .code{background:var(--mango);color:#fff;font:800 13px var(--display);letter-spacing:-.01em}
+.ticket .faces .av,.triphead .faces .av{border-color:var(--forest)}
+.ticket .stub{border-left:1px dashed rgba(255,255,255,.25)}
+.ticket .stub .big.pos{color:var(--pos-bright)}.ticket .stub .big.neg{color:#FBBF24}
+.stay .when{background:var(--forest)}
+.stay .when b{font:800 20px/1 var(--display);color:#fff}
+
+/* money colours: emerald = owed to you, amber = you owe */
+.pos{color:var(--pos)}.neg{color:var(--neg)}
+.tag.wait{background:var(--amber-tint);color:#B45309}
+.warnbar{background:var(--amber-tint)}
+.lockbar,.offbar,.notplanned{background:var(--tint)}
+.notplanned summary{color:#B45309}
+.item.need{border-color:var(--neg);background:var(--amber-tint)}
+.err{background:#FEF2F2;color:#991B1B}
+
+/* controls */
+.btn{border-radius:12px;font-weight:600;background:var(--ink);color:#fff}
+.btn.mango{background:var(--mango);color:#fff}
+.btn.soft{background:var(--tint);color:var(--ink)}
+.btn.danger{background:#FEF2F2;color:#B91C1C}
+.cityhead .btn.soft{background:transparent;border:1px solid var(--line)}
+.chip[aria-pressed=true],.opt[aria-pressed=true],.tag.on,.lockb[aria-pressed=true]{background:var(--mango);border-color:var(--mango);color:#fff}
+.tag.on{background:var(--emerald-tint);border-color:var(--emerald-tint);color:var(--forest)}
+.toast{background:var(--ink);color:#fff}
+.toast .undo{background:#A7F3D0;color:var(--forest)}
+.mic{background:var(--mango);color:#fff}.mic.live::before{border-color:var(--mango)}
+.dots i,.cat .meter i{background:var(--mango)}
+.fab{background:var(--mango);border-color:var(--paper);box-shadow:0 6px 18px rgba(4,120,87,.28)}
+.tab[aria-current=true]{color:var(--mango)}
+.bottombar .inner{box-shadow:0 8px 28px rgba(15,23,42,.08)}
+.scrim{background:rgba(15,23,42,.42)}.pinmodal{background:rgba(15,23,42,.5)}
+.dayc.locked{background:var(--tint)}
+.skeleton{background:linear-gradient(90deg,var(--line),#F1F5F9,var(--line));background-size:200% 100%}
+
+/* Ideas: filters as a plain underlined row */
+.vibe[aria-pressed=true]{color:var(--mango);border-bottom-color:var(--mango)}
+.tag.must{background:var(--emerald-tint);color:var(--forest);border:0;font-weight:600}
+
+/* upvote: arrow + count, voters' initials below */
+.idea .ibody{padding-right:62px}
+.idea .vote{top:10px;right:8px;gap:6px}
+.vote .upc{display:flex;align-items:center;gap:4px;border:1px solid var(--line);border-radius:99px;padding:4px 9px 4px 7px;color:var(--muted);background:var(--card)}
+.vote .upc b{font-size:13px;font-weight:600;color:var(--ink)}
+.vote .up{line-height:0}.vote .up .ic{width:16px;height:16px;stroke-width:2}
+.vote[aria-pressed=true] .upc{background:var(--mango);border-color:var(--mango);color:#fff}
+.vote[aria-pressed=true] .upc b{color:#fff}
+.sf{background:var(--emerald-tint);color:var(--forest);border-color:var(--card)}
+.sf.more{background:var(--tint);color:var(--ink)}
+.vote.big{gap:6px}
+.vote.big .up .ic{width:17px;height:17px;stroke-width:2}
+.vote.big b{margin-left:2px}
+.vote.big[aria-pressed=true]{background:var(--mango)!important;border-color:var(--mango)!important;color:#fff}
+.hero-h .dot{margin-left:-.1em}
 </style>
 </head>
 <body>
@@ -550,11 +659,11 @@ h2.small{font-size:21px;margin:22px 4px 8px}
 
 <nav class="bottombar hidden" id="bottombar" aria-label="Main">
   <div class="inner">
-    <button class="tab" data-tab="ideas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M12 3c.6 5.2 2.8 8.4 9 9-6.2.6-8.4 3.8-9 9-.6-5.2-2.8-8.4-9-9 6.2-.6 8.4-3.8 9-9z"/></svg>Curate</button>
-    <button class="tab" data-tab="plan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="15" rx="1.5"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>Itinerary</button>
-    <button class="fab" id="fab" aria-label="Add"><svg viewBox="0 0 24 24" fill="none" stroke="#F7F5F0" stroke-width="1.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
-    <button class="tab" data-tab="activity"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Expenses</button>
-    <button class="tab" data-tab="balances"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3.5h11.5a1 1 0 0 1 1 1v15a1 1 0 0 1-1 1H6zM6 3.5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2M9.5 8h6M9.5 12h6M9.5 16h3.5"/></svg>Ledger</button>
+    <button class="tab" data-tab="ideas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.4 1.1 2.2v.5h5V16c0-.8.4-1.6 1.1-2.2A6 6 0 0 0 12 3z"/></svg>Ideas</button>
+    <button class="tab" data-tab="plan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>Itinerary</button>
+    <button class="fab" id="fab" aria-label="Add"><svg viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
+    <button class="tab" data-tab="activity"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6"/></svg>Expenses</button>
+    <button class="tab" data-tab="balances"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v16M8 20h8M5 7.5h14M5 7.5 2.5 14a2.6 2.6 0 0 0 5 0zM19 7.5 16.5 14a2.6 2.6 0 0 0 5 0z"/></svg>Balances</button>
   </div>
 </nav>
 

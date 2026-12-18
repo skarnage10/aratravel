@@ -1,10 +1,10 @@
 {
-  "name": "Ara",
-  "short_name": "Ara",
+  "name": "Split-it",
+  "short_name": "Split-it",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#F7F5F0",
-  "theme_color": "#F7F5F0",
+  "background_color": "#F8FAFC",
+  "theme_color": "#F8FAFC",
   "icons": [
     {
       "src": "icon-192.png",
@@ -24,7 +24,7 @@
       "purpose": "maskable"
     }
   ],
-  "description": "Group travel, elevated.",
+  "description": "Plan the trip. Split the rest.",
   "share_target": {
     "action": "./",
     "method": "GET",

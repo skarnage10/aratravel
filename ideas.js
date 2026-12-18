@@ -1,4 +1,4 @@
-/* Ara: Ideas — the group's wishlist of places, with voting */
+/* Split-it: Ideas — the group's wishlist of places, with voting */
 var IDEA_CATS = {
   food:{e:ic('food'),l:'Food',c:'#EFEAE0'}, cafe:{e:ic('cafe'),l:'Cafe',c:'#EFEAE0'}, sightseeing:{e:ic('sightseeing'),l:'Sightseeing',c:'#EFEAE0'},
   shopping:{e:ic('shopping'),l:'Shopping',c:'#EFEAE0'}, nightlife:{e:ic('nightlife'),l:'Nightlife',c:'#EFEAE0'}, activity:{e:ic('activity'),l:'Activity',c:'#EFEAE0'},
@@ -17,10 +17,10 @@ function mapsUrl(name,area,city){ return 'https://www.google.com/maps/search/?ap
 function safeHref(u){ return /^https?:\/\//i.test(String(u||''))?String(u):''; }
 function linkLabel(u){ try{ var h=new URL(u).hostname.replace(/^www\./,''); return /instagram/.test(h)?'Instagram':/tiktok/.test(h)?'TikTok':/google\./.test(h)||/goo\.gl/.test(h)?'Google Maps':/youtu/.test(h)?'YouTube':h; }catch(e){ return 'Link'; } }
 
-/* ---------- Curate: the group's sparks ---------- */
-var VIBES=[['all','All Sparks'],['dine','Dine'],['wander','Wander'],['must','Must-Visit']];
+/* ---------- Ideas: the group's shortlist ---------- */
+var VIBES=[['all','All'],['dine','Food & drink'],['wander','Things to do'],['must','Top voted']];
 var DINE={food:1,cafe:1,nightlife:1};
-/* Must-Visit: starred by more than half the group */
+/* Top voted: voted for by more than half the group */
 function isMust(i){ return i.voters.length*2>S.data.trip.members.length; }
 function vibeMatch(i,v){ return v==='dine'?!!DINE[i.category]:v==='wander'?!DINE[i.category]:v==='must'?isMust(i):true; }
 function setIdeaFilter(v){ S.ideaF={v:VIBES.some(function(x){ return x[0]===v; })?v:'all'}; }
@@ -34,10 +34,10 @@ function collectedBy(ideas){
 function renderIdeas(){
   var d=S.data, ideas=d.ideas||[], F=S.ideaF, t=d.trip;
   var by=collectedBy(ideas);
-  var cover='<header class="cover"><h1>'+esc(t.name)+'</h1><p>'+(ideas.length?ideas.length+' spark'+(ideas.length===1?'':'s')+' collected'+(by?' by '+esc(by):''):'A place for everything the group finds')+'</p></header>';
+  var cover='<header class="cover"><h1>'+esc(t.name)+'</h1><p>'+(ideas.length?ideas.length+' idea'+(ideas.length===1?'':'s')+(by?' from '+esc(by):''):'Drop links, Reels, spots and notes here.')+'</p></header>';
   if(!ideas.length){
-    $('body').innerHTML=cover+'<div class="empty"><b>Nothing sparked yet</b>Paste a TikTok link or a caption, or add screenshots. Ara turns them into sparks the group can star.'+
-      '<div style="margin-top:18px"><button class="btn mango" id="eAdd">Add the first sparks</button></div></div>';
+    $('body').innerHTML=cover+'<div class="empty"><b>No ideas yet</b>Paste a TikTok link or a caption, or add screenshots. Split-it turns them into ideas the group can vote on.'+
+      '<div style="margin-top:18px"><button class="btn mango" id="eAdd">Add the first ideas</button></div></div>';
     $('eAdd').onclick=function(){ ensureUnlocked().then(openAddIdea).catch(noop); };
     return;
   }
@@ -50,7 +50,7 @@ function renderIdeas(){
   var groups={}, order=[];
   shown.forEach(function(i){ var c=i.city||'No city'; if(!groups[c]){ groups[c]=[]; order.push(c); } groups[c].push(i); });
   order.sort(function(a,b){ var x=cities.indexOf(a), y=cities.indexOf(b); return (x<0?99:x)-(y<0?99:y); });
-  var empty={dine:'No places to eat or drink yet.',wander:'Nothing to wander to yet.',must:'Nothing is starred by most of the group yet.'}[F.v]||'Nothing here yet.';
+  var empty={dine:'No places to eat or drink yet.',wander:'No things to do yet.',must:'No idea has votes from most of the group yet.'}[F.v]||'Nothing here yet.';
   $('body').innerHTML=cover+filters+swipeHint()+
     (shown.length?order.map(function(c){ return (order.length>1||cities.length>1?'<div class="cityh" data-city="'+esc(c)+'">'+esc(c)+'</div>':'')+'<div class="ideas">'+groups[c].map(ideaCard).join('')+'</div>'; }).join('')
       :'<div class="empty" style="padding:28px 10px">'+empty+'</div>');
@@ -68,7 +68,7 @@ function renderIdeas(){
       edit:function(id){ ensureUnlocked().then(function(){ openIdea(id); }).catch(noop); }, menu:ideaMenu });
   });
 }
-/* Initials of who starred it, in small overlapping Champagne circles */
+/* Initials of who voted for it, in small overlapping circles */
 function starFaces(voters,max){
   max=max||3;
   return voters.slice(0,max).map(function(v){ return '<span class="sf" title="'+esc(v)+'">'+esc(initials(v))+'</span>'; }).join('')+(voters.length>max?'<span class="sf more">+'+(voters.length-max)+'</span>':'');
@@ -81,11 +81,11 @@ function ideaCard(i){
     '<button class="ibody"><span class="tile">'+c.e+'</span><span class="mid">'+
       '<span class="t">'+esc(i.name)+'</span><span class="s">'+esc(where||'Add a city')+'</span>'+
       (i.vibe?'<span class="vb">'+esc(i.vibe)+'</span>':'')+
-      '<span class="tags">'+(i._saving?'<span class="tag wait">Saving…</span>':'')+(isMust(i)?'<span class="tag must">'+ic('star','inl')+' Must-Visit</span>':'')+(noStay(i.city)?'<span class="tag wait">No stay in '+esc(i.city||'any city')+'</span>':'')+
+      '<span class="tags">'+(i._saving?'<span class="tag wait">Saving…</span>':'')+(isMust(i)?'<span class="tag must">Top voted</span>':'')+(noStay(i.city)?'<span class="tag wait">No stay in '+esc(i.city||'any city')+'</span>':'')+
         (i.timeOfDay&&i.timeOfDay!=='any'?'<span class="tag">'+esc(TOD[i.timeOfDay])+'</span>':'')+(i.rainy?'<span class="tag">'+ic('rain','inl')+' Rainy-day</span>':'')+
         (i.dayDate?'<span class="tag on">'+esc(fmtDay(i.dayDate,{weekday:'short',day:'numeric',month:'short'}))+(i.time?' '+esc(niceTime(i.time)):'')+'</span>':'')+'</span></span></button>'+
-    '<button class="vote" aria-pressed="'+mine+'" aria-label="'+(mine?'Remove your star from ':'Star ')+esc(i.name)+(i.voters.length?', starred by '+esc(i.voters.join(', ')):'')+'">'+
-      '<span class="star" aria-hidden="true">'+ic('star')+'</span><span class="faces" aria-hidden="true">'+starFaces(i.voters)+'</span></button></div></div>';
+    '<button class="vote" aria-pressed="'+mine+'" aria-label="'+(mine?'Remove your vote for ':'Vote for ')+esc(i.name)+(i.voters.length?', voted for by '+esc(i.voters.join(', ')):'')+'">'+
+      '<span class="upc" aria-hidden="true"><span class="up">'+ic('up')+'</span><b>'+i.voters.length+'</b></span><span class="faces" aria-hidden="true">'+starFaces(i.voters)+'</span></button></div></div>';
 }
 /* Starring updates the screen at once, then tells the server. */
 function toggleVote(id){
@@ -101,7 +101,7 @@ function toggleVote(id){
 
 /* ---------- adding ideas ---------- */
 function openAddIdea(){
-  openSheet('<div class="head"><h3>Add sparks</h3><button class="close" aria-label="Close" data-close>✕</button></div>'+
+  openSheet('<div class="head"><h3>Add ideas</h3><button class="close" aria-label="Close" data-close>✕</button></div>'+
     '<div class="ways">'+
       '<button class="way primary" id="iPaste"><span class="e">'+ic('paste')+'</span><span><b>Paste a link or caption</b><small>TikTok links, captions, blogs, Maps</small></span></button>'+
       '<button class="way" id="iShot"><span class="e">'+ic('image')+'</span><span><b>Screenshots</b><small>One or several, like a carousel</small></span></button>'+
@@ -162,7 +162,7 @@ function runIdeaAI(input,msg,preview,count){
     var cards=Array.isArray(r)?r:(r.cards||[]), seen=r&&r.seen;
     if(!cards.length){
       openSheet('<div class="head"><h3>No places found</h3><button class="close" aria-label="Close" data-close>✕</button></div>'+
-        '<p style="margin-top:0">Ara couldn\'t find specific places in that. Instagram links can\'t be read, so copy the caption text or add screenshots. For screenshots, make sure the place names are visible and not too small.</p>'+
+        '<p style="margin-top:0">Split-it couldn\'t find specific places in that. Instagram links can\'t be read, so copy the caption text or add screenshots. For screenshots, make sure the place names are visible and not too small.</p>'+
         (seen?'<p class="muted">What the AI could read: “'+esc(seen)+'”</p>':'')+
         '<div class="two"><button class="btn soft" id="nfPaste">Paste again</button><button class="btn" id="nfManual">Add one myself</button></div>');
       $('nfPaste').onclick=openIdeaPaste; $('nfManual').onclick=function(){ openIdea(null); };
@@ -193,13 +193,13 @@ function openPicker(cards){
           '<span class="tile" style="background:'+cat.c+'">'+cat.e+'</span><span class="mid"><span class="t">'+esc(c.name)+'</span>'+
           '<span class="s">'+esc([c.neighbourhood,c.city].filter(Boolean).join(', ')||'No city yet')+', '+esc((TOD[c.timeOfDay]||'Any time').toLowerCase())+'</span>'+
           (c.vibe?'<span class="vb">'+esc(c.vibe)+'</span>':'')+
-          (c.sameAs?'<span class="dup">Already a spark as '+esc(c.sameAsName)+'. Your star will be added.</span>':'')+
+          (c.sameAs?'<span class="dup">Already an idea as '+esc(c.sameAsName)+'. Your vote will be added.</span>':'')+
           (!c.city?'<span class="dup">Add a city so it shows up in the right place.</span>':'')+
           '<span class="pedit hidden"><input class="input" data-f="name" value="'+esc(c.name)+'" aria-label="Name">'+cityField('pc'+k,c.city,cities,'City').replace('id="pc'+k+'"','id="pc'+k+'" data-f="city" aria-label="City"')+''+
           '<input class="input" data-f="neighbourhood" value="'+esc(c.neighbourhood)+'" placeholder="Neighbourhood" aria-label="Neighbourhood"></span></span>'+
           '<button class="btn sm soft pe">Edit</button></div>';
       }).join('')+'</div>'+
-      '<div class="actions"><button class="btn mango" id="pkGo"'+(n?'':' disabled')+'>Add '+n+' spark'+(n===1?'':'s')+'</button></div>');
+      '<div class="actions"><button class="btn mango" id="pkGo"'+(n?'':' disabled')+'>Add '+n+' idea'+(n===1?'':'s')+'</button></div>');
     Array.prototype.forEach.call(document.querySelectorAll('.pick'),function(el){
       var c=cards[+el.dataset.k];
       el.querySelector('.check').onclick=function(){ c.pick=!c.pick; draw(); };
@@ -210,11 +210,11 @@ function openPicker(cards){
     $('pkGo').onclick=function(){
       var chosen=cards.filter(function(c){ return c.pick; }); if(!chosen.length) return;
       // show them straight away; the server confirms in the background
-      closeSheet(); showPending(chosen); toast('Adding '+chosen.length+' spark'+(chosen.length===1?'':'s')+'…',2000);
+      closeSheet(); showPending(chosen); toast('Adding '+chosen.length+' idea'+(chosen.length===1?'':'s')+'…',2000);
       write(function(p){ return call('addIdeas',S.tripId,chosen,S.me,p); }).then(function(r){
         mergeData(r.data); if(S.tab==='ideas') render();
         var msg=(r.added.length?'Added '+r.added.length:'')+(r.added.length&&r.merged.length?'. ':'')+
-          (r.merged.length?'Your star was added to '+(r.merged.length===1?r.merged[0]:r.merged.length+' existing sparks'):'');
+          (r.merged.length?'Your vote was added to '+(r.merged.length===1?r.merged[0]:r.merged.length+' existing ideas'):'');
         toastAction(msg||'Nothing new to add','Undo',function(){
           write(function(p){ return call('undoIdeas',S.tripId,r.batch,S.me,p); }).then(function(d){ mergeData(d); render(); toast('Undone'); }).catch(function(e){ if(!e.cancelled) toast(e.message,5000); });
         });
@@ -232,14 +232,14 @@ function openIdea(id){
     category:x?x.category:'food', timeOfDay:x?x.timeOfDay:'any', rainy:x?x.rainy:false, vibe:x?(x.vibe||''):'', removeNotes:[] };
   var cities=tripCities();
   var notes=x?x.notes.map(function(n,k){ n._k=k; return n; }).filter(function(n){ return n.text||n.link; }):[];
-  openSheet('<div class="head"><h3>'+(x?esc(x.name):'Add a spark')+'</h3><button class="close" aria-label="Close" data-close>✕</button></div>'+
-    (x?'<div class="ivotes"><button class="vote big" id="dVote" aria-pressed="'+(x.voters.indexOf(S.me)>=0)+'"><span class="star" aria-hidden="true">'+ic('star')+'</span>'+(x.voters.indexOf(S.me)>=0?'Starred':'Star')+'</button>'+
-      '<span class="muted">'+(x.voters.length?'Starred by '+esc(x.voters.join(', ')):'No stars yet')+(x.addedBy?'. Added by '+esc(x.addedBy):'')+'</span></div>':'')+
+  openSheet('<div class="head"><h3>'+(x?esc(x.name):'Add an idea')+'</h3><button class="close" aria-label="Close" data-close>✕</button></div>'+
+    (x?'<div class="ivotes"><button class="vote big" id="dVote" aria-pressed="'+(x.voters.indexOf(S.me)>=0)+'"><span class="up" aria-hidden="true">'+ic('up')+'</span>'+(x.voters.indexOf(S.me)>=0?'Upvoted':'Upvote')+' <b>'+x.voters.length+'</b></button>'+
+      '<span class="muted">'+(x.voters.length?'Voted by '+esc(x.voters.join(', ')):'No votes yet')+(x.addedBy?'. Added by '+esc(x.addedBy):'')+'</span></div>':'')+
     '<datalist id="cityList">'+cities.map(function(c){ return '<option value="'+esc(c)+'">'; }).join('')+'</datalist>'+
     '<div class="field"><label for="dName">Place</label><input class="input" id="dName" value="'+esc(f.name)+'" placeholder="e.g. Tsukiji Outer Market" autocomplete="off"></div>'+
     '<div class="two"><div class="field"><label for="dCity">City</label>'+cityField('dCity',f.city,cities)+'</div>'+
     '<div class="field"><label for="dArea">Neighbourhood</label><input class="input" id="dArea" value="'+esc(f.neighbourhood)+'" autocomplete="off"></div></div>'+
-    '<div class="field"><label for="dVibe">Vibe</label><input class="input" id="dVibe" value="'+esc(f.vibe)+'" maxlength="120" placeholder="One line, e.g. Candlelit omakase, eight seats" autocomplete="off"></div>'+
+    '<div class="field"><label for="dVibe">Why go</label><input class="input" id="dVibe" value="'+esc(f.vibe)+'" maxlength="120" placeholder="One line, e.g. Candlelit omakase, eight seats" autocomplete="off"></div>'+
     '<div class="field"><span class="lab">Category</span><div class="pick" id="dCat"></div></div>'+
     '<div class="field"><span class="lab">Best time</span><div class="pick" id="dTod"></div></div>'+
     '<div class="field"><button class="opt" id="dRain" aria-pressed="'+f.rainy+'"><span class="em">'+ic('rain')+'</span>Rainy-day friendly</button></div>'+
@@ -251,7 +251,7 @@ function openIdea(id){
     '<div class="field"><label for="dLink">Link (optional)</label><input class="input" id="dLink" inputmode="url" placeholder="https://…" autocomplete="off"></div>'+
     (x?'<div class="field"><button class="btn soft" id="dPlan">'+(x.dayDate?'Planned for '+esc(fmtDay(x.dayDate,{weekday:'short',day:'numeric',month:'short'}))+(x.time?', '+esc(niceTime(x.time)):'')+'. Change':'Add to a day in the itinerary')+'</button></div>'+
       '<div class="field" style="margin-top:8px"><a class="btn soft" id="dMaps" target="_blank" rel="noopener noreferrer" href="'+esc(mapsUrl(x.name,x.neighbourhood,x.city))+'">Open in Google Maps</a></div>':'')+
-    '<div id="dErr"></div><div class="actions">'+(x?'<button class="btn danger" id="dDel" style="width:auto;padding:0 18px">Delete</button>':'')+'<button class="btn mango" id="dSave">'+(x?'Save':'Add spark')+'</button></div>');
+    '<div id="dErr"></div><div class="actions">'+(x?'<button class="btn danger" id="dDel" style="width:auto;padding:0 18px">Delete</button>':'')+'<button class="btn mango" id="dSave">'+(x?'Save':'Add idea')+'</button></div>');
   function drawPick(){
     $('dCat').innerHTML=Object.keys(IDEA_CATS).map(function(k){ return '<button class="opt" data-k="'+k+'" aria-pressed="'+(f.category===k)+'"><span class="em" style="background:'+IDEA_CATS[k].c+'">'+IDEA_CATS[k].e+'</span>'+IDEA_CATS[k].l+'</button>'; }).join('');
     $('dTod').innerHTML=Object.keys(TOD).map(function(k){ return '<button class="opt notile" data-k="'+k+'" aria-pressed="'+(f.timeOfDay===k)+'">'+TOD[k]+'</button>'; }).join('');
@@ -276,7 +276,7 @@ function openIdea(id){
     S.tab='ideas'; render();
     write(function(p){ return call('saveIdea',S.tripId,body,S.me,p); }).then(function(r){
       mergeData(r.data); render();
-      if(r.merged) toastAction('Already a spark. Your star was added to '+r.merged,'Undo',function(){
+      if(r.merged) toastAction('Already an idea. Your vote was added to '+r.merged,'Undo',function(){
         write(function(p){ return call('undoIdeas',S.tripId,r.batch,S.me,p); }).then(function(d){ mergeData(d); render(); }).catch(noop); });
       else toast(x?'Saved':'Added');
     }).catch(function(e){ clearPending(); loadTrip(); if(!e.cancelled) toast('Couldn\'t save: '+e.message,6000); });
@@ -318,12 +318,12 @@ function ideaMenu(id){
     del:function(){ ensureUnlocked().then(function(){ removeIdea(id); }).catch(noop); } });
 }
 
-/* A spark whose city matches none of the stays can't be planned: say so on the card. */
+/* An idea whose city matches none of the stays can't be planned: say so on the card. */
 function noStay(city){ var st=S.data.stays||[]; return st.length&&!st.some(function(s){ return normCityC(s.city)===normCityC(city)&&normCityC(city); }); }
 
-/* ---------- sharing into Ara ----------
-   Android's Share menu and the iPhone Shortcut open Ara with ?url=… (and/or ?text=, ?title=).
-   The shared link is kept for this visit, the right journey opens, and Ara reads it straight away. */
+/* ---------- sharing into Split-it ----------
+   Android's Share menu and the iPhone Shortcut open Split-it with ?url=… (and/or ?text=, ?title=).
+   The shared link is kept for this visit, the right trip opens, and Split-it reads it straight away. */
 function captureShare(){
   var p=new URLSearchParams(location.search), parts=[p.get('title'),p.get('text'),p.get('url')].filter(function(x){ return x&&x.trim(); });
   if(!parts.length) return false;
@@ -338,13 +338,13 @@ function consumeShare(){
   try{ sessionStorage.removeItem('ara_share'); }catch(e){}
   S.tab='ideas'; setTimeout(function(){ render(); ensureUnlocked().then(function(){ runIdeaAI({text:t},'Finding places…'); }).catch(noop); },50);
 }
-/* Shared without a journey link: go to the only journey, or ask which one */
+/* Shared without a trip link: go to the only trip, or ask which one */
 function routeShare(){
   var recent=JSON.parse(store('splitit_recent')||'[]');
   if(recent.length===1){ location.replace(location.pathname+'?trip='+encodeURIComponent(recent[0].id)); return; }
-  if(!recent.length){ renderHome(); toast('Open or begin a journey first, then share again.',5000); try{ sessionStorage.removeItem('ara_share'); }catch(e){} return; }
+  if(!recent.length){ renderHome(); toast('Open or start a trip first, then share again.',5000); try{ sessionStorage.removeItem('ara_share'); }catch(e){} return; }
   $('bottombar').classList.add('hidden');
-  $('app').innerHTML='<div class="topbar"><div class="wordmark">'+WORDMARK+'</div></div><h1 class="hero-h" style="font-size:36px">Add to which journey?</h1>'+
+  $('app').innerHTML='<div class="topbar"><div class="wordmark">'+WORDMARK+'</div></div><h1 class="hero-h" style="font-size:36px">Add to which trip?</h1>'+
     '<p class="hero-p">'+esc(pendingShare().slice(0,90))+'</p>'+
     recent.map(function(r){ return '<button class="tripcard" data-id="'+esc(r.id)+'"><span class="code">'+esc(tripCode(r.name))+'</span><span><b>'+esc(r.name)+'</b><small>Add here</small></span></button>'; }).join('')+
     '<div style="margin-top:14px"><button class="btn soft" id="shCancel">Cancel</button></div>';

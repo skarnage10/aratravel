@@ -1,4 +1,4 @@
-/* Ara: Expenses and Balances */
+/* Split-it: Expenses and Balances */
 function renderActivity(){
   var d=S.data, xs=d.expenses;
   if(!xs.length){ $('body').innerHTML='<div class="empty"><b>No expenses yet</b>Tap + to add the first. A photo of the receipt is quickest.</div>'; return; }
@@ -82,7 +82,7 @@ function renderBalances(){
   var where=ck.length?'<h2>Where the money went</h2><div class="rows">'+ck.map(function(k){ var c=CATS[k]||CATS.other;
     return '<div class="cat"><span class="cico">'+c.e+'</span><span class="lbl">'+c.l+'</span><span class="v">'+cents(cats[k])+'</span><div class="meter"><i style="width:'+(cats[k]/total*100).toFixed(1)+'%"></i></div></div>'; }).join('')+'</div>':'';
   $('body').innerHTML='<h2 style="margin-top:4px">Settle up in '+d.settlements.length+' payment'+(d.settlements.length===1?'':'s')+'</h2>'+pays+
-    (d.settlements.length?'<p class="muted" style="margin:8px 4px 0">Tap an amount to copy it for your banking app.</p>':'')+'<h2>Ledger</h2>'+bal+where;
+    (d.settlements.length?'<p class="muted" style="margin:8px 4px 0">Tap an amount to copy it for your banking app.</p>':'')+'<h2>Balances</h2>'+bal+where;
   Array.prototype.forEach.call(document.querySelectorAll('.copyamt'),function(b){ b.onclick=function(){ var v=plainAmount(+b.dataset.c); copyText(v,'Copied '+v); }; });
   Array.prototype.forEach.call(document.querySelectorAll('.pay button[data-i]'),function(b){ b.onclick=function(){ markPaid(d.settlements[+b.dataset.i]); }; });
 }

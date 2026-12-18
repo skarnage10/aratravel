@@ -1,4 +1,4 @@
-/* Ara: start-up */
+/* Split-it: start-up */
 /* Buttons marked data-close / data-home (no inline handlers, so the security policy can block injected code) */
 document.addEventListener('click',function(e){
   var t=e.target.closest&&e.target.closest('[data-close],[data-home]'); if(!t) return;
