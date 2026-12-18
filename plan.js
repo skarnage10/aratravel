@@ -96,7 +96,9 @@ function saveStayInBackground(body,old){
   var needArea=body.hotel.trim()&&!body.neighbourhood.trim();
   write(function(p){ return call('saveStay',S.tripId,body,p); }).then(function(d){
     mergeData(d); if(S.tab==='plan') render();
-    if(!needArea){ toast(old?'Stay saved':'Stay added'); return; }
+    var movedMsg=d&&d.moved?' '+d.moved+' stop'+(d.moved===1?' was':'s were')+' on days that now belong to another city, so '+(d.moved===1?'it\'s':'they\'re')+' back in Ideas. Rebuild to place '+(d.moved===1?'it':'them')+'.':'';
+    if(!needArea){ toast((old?'Stay saved.':'Stay added.')+movedMsg,movedMsg?6000:1800); return; }
+    if(movedMsg) toast((old?'Stay saved.':'Stay added.')+movedMsg,6000);
     var saved=(S.data.stays||[]).filter(function(x){ return x.city===local.city&&x.fromDate===local.fromDate&&x.hotel===local.hotel; })[0];
     if(!saved) return;
     saved._finding=true; if(S.tab==='plan') render();
@@ -268,7 +270,7 @@ function renderDays(){
           var c=IDEA_CATS[i.category]||IDEA_CATS.other;
           return '<div class="stop" data-id="'+esc(i.ideaId)+'"><button class="sbody"><span class="stime">'+esc(niceTime(i.time))+'</span>'+
             '<span class="tile sm" style="background:'+c.c+'">'+c.e+'</span><span class="mid"><span class="t">'+esc(i.name)+(i.pinned?' <span class="pin" title="Kept here when rebuilding">'+ic('keep','inl')+'</span>':'')+'</span>'+
-            '<span class="s">'+esc(i.neighbourhood||'')+'</span></span></button>'+
+            '<span class="s">'+esc(i.neighbourhood||'')+(sameCityC(i.city,d.city)?'':'<span class="tag guest">'+esc(i.city||'No city')+'</span>')+'</span></span></button>'+
             (d.locked?'':'<span class="updown"><button class="ud" data-ud="-1" aria-label="Move up"'+(k===0?' disabled':'')+'>↑</button><button class="ud" data-ud="1" aria-label="Move down"'+(k===stops.length-1?' disabled':'')+'>↓</button></span>')+'</div>';
         }).join('')+'</div>':'<p class="muted" style="margin:4px 2px 8px">Nothing planned yet.</p>')+
         (d.locked?'':'<button class="addstop" data-add="'+d.date+'">+ Add a stop</button>')+

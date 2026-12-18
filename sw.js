@@ -1,6 +1,6 @@
 /* Split-it: keeps the app's own files on the phone so it opens with no signal.
    It never stores trip data or talks to the server: that stays in the app. */
-var CACHE='splitit-app-v15';
+var CACHE='splitit-app-v16';
 var FILES=['./','index.html','core.js','money.js','ideas.js','plan.js','main.js','config.js','manifest.webmanifest','icon-192.png','icon-512.png','apple-touch-icon.png'];
 self.addEventListener('install',function(e){
   e.waitUntil(caches.open(CACHE).then(function(c){ return Promise.all(FILES.map(function(f){ return c.add(f).catch(function(){}); })); }).then(function(){ return self.skipWaiting(); }));

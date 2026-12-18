@@ -89,7 +89,7 @@ function dayLabel(d){
   var dt=new Date(d+'T12:00:00'); return dt.toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short'});
 }
 function guessCat(text){ for(var i=0;i<GUESS.length;i++) if(GUESS[i][0].test(text)) return GUESS[i][1]; return null; }
-var toastT; function toast(m,ms){ var t=$('toast'); t.classList.remove('act'); t.textContent=m; t.classList.add('on'); clearTimeout(toastT); toastT=setTimeout(function(){t.classList.remove('on');},Math.min(ms||1800,3500)); }
+var toastT; function toast(m,ms){ var t=$('toast'); t.classList.remove('act'); t.textContent=m; t.classList.add('on'); clearTimeout(toastT); toastT=setTimeout(function(){t.classList.remove('on');},Math.min(ms||1800,6000)); }
 function toastAction(m,label,fn,ms){
   var t=$('toast'); t.innerHTML='<span>'+esc(m)+'</span><button class="undo">'+esc(label)+'</button>'; t.classList.add('on','act');
   t.querySelector('.undo').onclick=function(){ clearTimeout(toastT); t.classList.remove('on','act'); fn(); };
@@ -109,7 +109,7 @@ function call(action){
       throw e; })
     .then(function(v){ return v; },function(e){ if(/^Unknown action/.test(e.message)) throw new Error(OUTDATED); throw e; });
 }
-var NEED_SERVER=10;
+var NEED_SERVER=11;
 /* tap a message to close it */
 document.addEventListener('click',function(e){ var t=$('toast'); if(t&&e.target===t){ clearTimeout(toastT); t.classList.remove('on','act'); } });
 var OUTDATED='The server is running an old version of Code.gs. In Apps Script click Deploy, Manage deployments, the pencil icon, Version: New version, then Deploy.';
