@@ -81,7 +81,7 @@ function today(){ var d=new Date(); d.setMinutes(d.getMinutes()-d.getTimezoneOff
 function initials(n){ var p=String(n).trim().split(/\s+/); return (p[0][0]+(p[1]?p[1][0]:(p[0][1]||''))).toUpperCase(); }
 function color(n){ var m=S.data?S.data.trip.members:[]; var i=m.indexOf(n); if(i<0){i=0;for(var k=0;k<n.length;k++)i+=n.charCodeAt(k);} return AV_COLORS[i%AV_COLORS.length]; }
 function av(n,cls){ return '<span class="av '+(cls||'')+'" style="background:'+color(n)+'" aria-hidden="true">'+esc(initials(n))+'</span>'; }
-function tripCode(name){ var w=String(name).replace(/[^A-Za-z ]/g,' ').trim().split(/\s+/)[0]||'TRIP'; return w.slice(0,5).toUpperCase(); }
+function tripCode(name){ var w=String(name).replace(/[^A-Za-z ]/g,' ').trim().split(/\s+/)[0]||'TRIP'; return (w.length<=6?w:w.slice(0,5)).toUpperCase(); }
 function shareUrl(){ return location.origin+location.pathname+'?trip='+S.tripId; }
 function dayLabel(d){
   var t=today(), y=new Date(Date.now()-864e5); y.setMinutes(y.getMinutes()-y.getTimezoneOffset());
@@ -109,7 +109,7 @@ function call(action){
       throw e; })
     .then(function(v){ return v; },function(e){ if(/^Unknown action/.test(e.message)) throw new Error(OUTDATED); throw e; });
 }
-var NEED_SERVER=11;
+var NEED_SERVER=12;
 /* tap a message to close it */
 document.addEventListener('click',function(e){ var t=$('toast'); if(t&&e.target===t){ clearTimeout(toastT); t.classList.remove('on','act'); } });
 var OUTDATED='The server is running an old version of Code.gs. In Apps Script click Deploy, Manage deployments, the pencil icon, Version: New version, then Deploy.';
@@ -353,8 +353,8 @@ function setData(d){
    Only kept on phones that are unlocked with the PIN (or trips with no PIN). No expenses, no PIN. */
 function saveOffline(){
   var d=S.data; if(!d||!d.trip||locked()) return;
-  var keep=['ideaId','name','city','neighbourhood','category','timeOfDay','rainy','notes','dayDate','order','time','pinned','voters'];
-  var copy={ at:Date.now(), data:{ trip:{name:d.trip.name,members:d.trip.members,baseCurrency:d.trip.baseCurrency,hasPin:d.trip.hasPin},
+  var keep=['ideaId','name','city','neighbourhood','category','timeOfDay','rainy','notes','dayDate','order','time','pinned','voters','mins','lat','lng'];
+  var copy={ at:Date.now(), data:{ trip:{name:d.trip.name,members:d.trip.members,baseCurrency:d.trip.baseCurrency,hasPin:d.trip.hasPin,pace:d.trip.pace,dayStart:d.trip.dayStart},
     stays:d.stays||[], ideas:(d.ideas||[]).filter(function(i){ return i.dayDate; }).map(function(i){ var o={}; keep.forEach(function(k){ o[k]=i[k]; }); return o; }),
     serverVersion:d.serverVersion } };
   store('splitit_offline_'+S.tripId,JSON.stringify(copy));
@@ -431,7 +431,8 @@ function openSettings(){
     '<div class="field"><span class="lab">Trip PIN</span><div id="sPin"></div></div>'+
     '<div class="field"><span class="lab">On your phone</span><p class="muted" style="margin:0 2px">To install the app, use Add to Home Screen while this trip is open. The app then opens straight to it. You\'ll enter the PIN and pick your name once more the first time.</p></div>'+
     '<div class="field"><div class="stack"><button class="btn soft" id="sHome">All trips</button><button class="btn soft" id="sForget">Remove from this phone</button><button class="btn danger" id="sDelTrip">Delete this trip</button></div>'+
-    '<p class="muted" style="margin:8px 2px 0">Remove from this phone forgets the PIN and trip here only. Use it on a borrowed or shared phone.</p></div>');
+    '<p class="muted" style="margin:8px 2px 0">Remove from this phone forgets the PIN and trip here only. Use it on a borrowed or shared phone.</p>'+
+    '<p class="muted" style="margin:8px 2px 0">Map locations for the itinerary come from OpenStreetMap (© OpenStreetMap contributors). Only place names are sent.</p></div>');
   $('sForget').onclick=function(){ forgetTrip(S.tripId); sessionStorage.setItem('splitit_flash','Removed from this phone'); location.href=location.pathname; };
   $('sDelTrip').onclick=openDeleteTrip;
   drawPinSettings();

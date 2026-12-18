@@ -52,9 +52,12 @@ function renderIdeas(){
   order.sort(function(a,b){ var x=cities.indexOf(a), y=cities.indexOf(b); return (x<0?99:x)-(y<0?99:y); });
   var empty={dine:'No places to eat or drink yet.',wander:'No things to do yet.',must:'No idea has votes from most of the group yet.'}[F.v]||'Nothing here yet.';
   $('body').innerHTML=cover+filters+swipeHint()+
-    (shown.length?order.map(function(c){ return (order.length>1||cities.length>1?'<div class="cityh" data-city="'+esc(c)+'">'+esc(c)+'</div>':'')+'<div class="ideas">'+groups[c].map(ideaCard).join('')+'</div>'; }).join('')
+    (shown.length?order.map(function(c){ var folded=isFolded(c), many=order.length>1||cities.length>1;
+      return (many?'<button class="cityh" data-city="'+esc(c)+'" aria-expanded="'+!folded+'"><span>'+esc(c)+'</span><small>'+groups[c].length+'</small><span class="chev" aria-hidden="true">'+(folded?'▸':'▾')+'</span></button>':'')+
+        (many&&folded?'':'<div class="ideas">'+groups[c].map(ideaCard).join('')+'</div>'); }).join('')
       :'<div class="empty" style="padding:28px 10px">'+empty+'</div>');
   if(S.scrollCity){ var h=Array.prototype.filter.call(document.querySelectorAll('.cityh'),function(e){ return sameCityC(e.dataset.city,S.scrollCity); })[0]; S.scrollCity=null; if(h) setTimeout(function(){ h.scrollIntoView({block:'start'}); },50); }
+  Array.prototype.forEach.call(document.querySelectorAll('#body .cityh'),function(b){ b.onclick=function(){ toggleFold(b.dataset.city); renderIdeas(); }; });
   Array.prototype.forEach.call(document.querySelectorAll('#body .vibe'),function(b){ b.onclick=function(){
     setIdeaFilter(b.getAttribute('aria-pressed')==='true'?'all':b.dataset.v); renderIdeas(); }; });
   Array.prototype.forEach.call(document.querySelectorAll('.idea'),function(el){
@@ -212,7 +215,7 @@ function openPicker(cards){
       // show them straight away; the server confirms in the background
       closeSheet(); showPending(chosen); toast('Adding '+chosen.length+' idea'+(chosen.length===1?'':'s')+'…',2000);
       write(function(p){ return call('addIdeas',S.tripId,chosen,S.me,p); }).then(function(r){
-        mergeData(r.data); if(S.tab==='ideas') render();
+        mergeData(r.data); if(S.tab==='ideas') render(); if(r.added.length) locateSoon();
         var msg=(r.added.length?'Added '+r.added.length:'')+(r.added.length&&r.merged.length?'. ':'')+
           (r.merged.length?'Your vote was added to '+(r.merged.length===1?r.merged[0]:r.merged.length+' existing ideas'):'');
         toastAction(msg||'Nothing new to add','Undo',function(){
@@ -229,7 +232,7 @@ function openIdea(id){
   var x=id?(S.data.ideas||[]).filter(function(i){ return i.ideaId===id; })[0]:null;
   if(id&&!x) return;
   var f={ name:x?x.name:'', city:x?x.city:(S.newIdeaCity||tripCities()[0]||''), neighbourhood:x?x.neighbourhood:'',
-    category:x?x.category:'food', timeOfDay:x?x.timeOfDay:'any', rainy:x?x.rainy:false, vibe:x?(x.vibe||''):'', removeNotes:[] };
+    category:x?x.category:'food', timeOfDay:x?x.timeOfDay:'any', rainy:x?x.rainy:false, vibe:x?(x.vibe||''):'', mins:x?(x.mins||0):0, removeNotes:[] };
   var cities=tripCities();
   var notes=x?x.notes.map(function(n,k){ n._k=k; return n; }).filter(function(n){ return n.text||n.link; }):[];
   openSheet('<div class="head"><h3>'+(x?esc(x.name):'Add an idea')+'</h3><button class="close" aria-label="Close" data-close>✕</button></div>'+
@@ -240,6 +243,7 @@ function openIdea(id){
     '<div class="two"><div class="field"><label for="dCity">City</label>'+cityField('dCity',f.city,cities)+'</div>'+
     '<div class="field"><label for="dArea">Neighbourhood</label><input class="input" id="dArea" value="'+esc(f.neighbourhood)+'" autocomplete="off"></div></div>'+
     '<div class="field"><label for="dVibe">Why go</label><input class="input" id="dVibe" value="'+esc(f.vibe)+'" maxlength="120" placeholder="One line, e.g. Candlelit omakase, eight seats" autocomplete="off"></div>'+
+    '<div class="field"><label for="dMins">Time needed</label><select class="input" id="dMins">'+minsOptions(f.mins,f.category)+'</select></div>'+
     '<div class="field"><span class="lab">Category</span><div class="pick" id="dCat"></div></div>'+
     '<div class="field"><span class="lab">Best time</span><div class="pick" id="dTod"></div></div>'+
     '<div class="field"><button class="opt" id="dRain" aria-pressed="'+f.rainy+'"><span class="em">'+ic('rain')+'</span>Rainy-day friendly</button></div>'+
@@ -267,11 +271,11 @@ function openIdea(id){
   if(!x) setTimeout(function(){ $('dName').focus(); },300);
   $('dSave').onclick=function(){
     var body={ ideaId:x?x.ideaId:'', name:$('dName').value, city:$('dCity').value, neighbourhood:$('dArea').value, category:f.category,
-      timeOfDay:f.timeOfDay, rainy:f.rainy, vibe:$('dVibe').value.trim(), newNote:$('dNote').value, newLink:$('dLink').value, removeNotes:f.removeNotes };
+      timeOfDay:f.timeOfDay, rainy:f.rainy, vibe:$('dVibe').value.trim(), mins:+$('dMins').value||'', newNote:$('dNote').value, newLink:$('dLink').value, removeNotes:f.removeNotes };
     if($('dLink').value&&!safeHref($('dLink').value.trim())){ $('dErr').innerHTML='<div class="err">Links must start with https://</div>'; return; }
     if(!body.name.trim()||!body.city.trim()){ $('dErr').innerHTML='<div class="err">Enter the place and the city.</div>'; return; }
     closeSheet();
-    if(x){ Object.assign(x,{ name:body.name.trim(), city:body.city.trim(), neighbourhood:body.neighbourhood.trim(), category:body.category, timeOfDay:body.timeOfDay, rainy:body.rainy, vibe:body.vibe, _saving:true }); }
+    if(x){ Object.assign(x,{ name:body.name.trim(), city:body.city.trim(), neighbourhood:body.neighbourhood.trim(), category:body.category, timeOfDay:body.timeOfDay, rainy:body.rainy, vibe:body.vibe, mins:body.mins||x.mins, _saving:true }); }
     else showPending([body]);
     S.tab='ideas'; render();
     write(function(p){ return call('saveIdea',S.tripId,body,S.me,p); }).then(function(r){
@@ -351,3 +355,20 @@ function routeShare(){
   Array.prototype.forEach.call(document.querySelectorAll('.tripcard'),function(b){ b.onclick=function(){ location.href=location.pathname+'?trip='+encodeURIComponent(b.dataset.id); }; });
   $('shCancel').onclick=function(){ try{ sessionStorage.removeItem('ara_share'); }catch(e){} renderHome(); };
 }
+
+/* Cities can be folded away to get to the next one quickly (remembered on this phone) */
+function folds(){ try{ return JSON.parse(store('splitit_fold_'+S.tripId)||'[]'); }catch(e){ return []; } }
+function isFolded(c){ return folds().indexOf(normCityC(c))>=0; }
+function toggleFold(c){ var f=folds(), k=normCityC(c), i=f.indexOf(k); if(i>=0) f.splice(i,1); else f.push(k); store('splitit_fold_'+S.tripId,JSON.stringify(f)); }
+/* Time needed options */
+function minsOptions(v,cat){
+  var opts=[[30,'30 min'],[45,'45 min'],[60,'1 hour'],[90,'1.5 hours'],[120,'2 hours'],[180,'3 hours'],[240,'Half a day (4 hours)'],[360,'Most of a day (6 hours)']];
+  var def={food:75,cafe:45,sightseeing:90,shopping:90,nightlife:120,activity:120,other:60}[cat]||60;
+  if(v&&!opts.some(function(o){ return o[0]===v; })) opts.push([v,fmtMinsI(v)]);
+  opts.sort(function(a,b){ return a[0]-b[0]; });
+  return '<option value=""'+(v?'':' selected')+'>Not sure (about '+fmtMinsI(def)+')</option>'+opts.map(function(o){ return '<option value="'+o[0]+'"'+(v===o[0]?' selected':'')+'>'+o[1]+'</option>'; }).join('');
+}
+function fmtMinsI(m){ var h=Math.floor(m/60), r=m%60; return h?(h+' h'+(r?' '+r+' min':'')):r+' min'; }
+/* Find new places on the map quietly in the background, so building days is quicker later */
+var locateT=null;
+function locateSoon(){ clearTimeout(locateT); locateT=setTimeout(function(){ if(S.offline||!S.tripId) return; call('locateIdeas',S.tripId,pin()).then(function(d){ mergeData(d); if(S.tab==='plan') render(); }).catch(function(){}); },1500); }
